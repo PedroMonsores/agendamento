@@ -271,3 +271,39 @@ def test_login_certo_nao_conta_como_tentativa(client, dono, settings):
 def test_health_check(client):
     resposta = client.get("/saude/")
     assert resposta.status_code == 200 and resposta.content == b"ok"
+
+
+# ---------------------------------------------------------------- subida do site (seed_demo --se-vencida)
+
+
+def test_subida_com_banco_vazio_cria_a_demo(settings):
+    settings.DEMO_MODE = True
+    saida = io.StringIO()
+    call_command("seed_demo", "--se-vencida", stdout=saida)
+    assert "Demonstração recriada" in saida.getvalue()
+    assert Usuario.objects.filter(email=EMAIL_DONO).exists()
+    assert Agendamento.objects.count() > 300
+
+
+def test_subida_dentro_do_prazo_mantem_os_dados(demo):
+    Servico.objects.create(nome="Criado por visitante", duracao_min=10, preco=1)
+    cache.clear()  # outro processo: cache vazio, decide pelo banco
+    saida = io.StringIO()
+    call_command("seed_demo", "--se-vencida", stdout=saida)
+    assert "nada a recriar" in saida.getvalue()
+    assert Servico.objects.filter(nome="Criado por visitante").exists()
+
+
+def test_subida_com_demo_vencida_recria(demo):
+    Servico.objects.create(nome="Criado por visitante", duracao_min=10, preco=1)
+    _envelhecer(7)
+    call_command("seed_demo", "--se-vencida", stdout=io.StringIO())
+    assert not Servico.objects.filter(nome="Criado por visitante").exists()
+
+
+def test_sqlite_configurado_para_varios_processos():
+    from django.conf import settings as conf
+
+    opcoes = conf.DATABASES["default"]["OPTIONS"]
+    assert "journal_mode=WAL" in opcoes["init_command"]
+    assert opcoes["transaction_mode"] == "IMMEDIATE"

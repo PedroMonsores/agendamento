@@ -1,20 +1,28 @@
-# Blueprint do Render no plano gratuito: site + PostgreSQL.
+# Blueprint do Render para a demonstração do portfólio: um site no plano gratuito, sem banco externo.
 # Uso: no painel do Render, New > Blueprint, e aponte para este repositório.
 #
-# Limitações do plano gratuito (confira as regras atuais no site do Render):
-# - o site "dorme" após alguns minutos sem visitas; a primeira visita depois disso leva ~30 s;
-# - o PostgreSQL gratuito expira depois de um prazo (hoje, 30 dias) se não for trocado por um pago;
-# - não há cron job nem comando pré-deploy: as migrations rodam no build, e o reset da
-#   demonstração acontece na primeira visita depois de DEMO_RESET_HORAS horas (agenda/demo.py).
+# A demo usa SQLite dentro do próprio serviço. O disco do plano gratuito é apagado quando o
+# site reinicia ou acorda depois de dormir, e não tem problema: ao subir, o site cria o banco e a
+# barbearia de demonstração; com ele no ar, a primeira visita depois de DEMO_RESET_HORAS recria os dados.
+# Nada expira e não há nada para manter.
+#
+# Para um sistema de verdade, use PostgreSQL: crie um banco, defina DATABASE_URL e DEMO_MODE=0
+# (a exclusion constraint contra horários sobrepostos só existe no PostgreSQL).
+#
+# Plano gratuito: o site dorme após alguns minutos sem visitas; a primeira visita depois disso
+# leva uns 30 s, mais o tempo de recriar a demonstração.
 
-databases:
-  - name: agendamento-db
+services:
+  - type: web
+    name: agendamento
+    runtime: python
     plan: free
-    databaseName: agendamento
-    user: agendamento
-
-envVarGroups:
-  - name: agendamento-config
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
+    startCommand: >-
+      python manage.py migrate --no-input &&
+      python manage.py seed_demo --se-vencida &&
+      gunicorn config.wsgi:application --workers 2 --timeout 60 --access-logfile -
+    healthCheckPath: /saude/
     envVars:
       - key: PYTHON_VERSION
         value: "3.14.7"
@@ -31,23 +39,3 @@ envVarGroups:
         value: "1"
       - key: DEFAULT_FROM_EMAIL
         value: "Barbearia Navalha <nao-responda@example.com>"
-
-services:
-  - type: web
-    name: agendamento
-    runtime: python
-    plan: free
-    # Cada deploy aplica as migrations e recria a demonstração.
-    buildCommand: >-
-      pip install -r requirements.txt &&
-      python manage.py collectstatic --no-input &&
-      python manage.py migrate --no-input &&
-      python manage.py seed_demo
-    startCommand: gunicorn config.wsgi:application --workers 2 --timeout 60 --access-logfile -
-    healthCheckPath: /saude/
-    envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: agendamento-db
-          property: connectionString
-      - fromGroup: agendamento-config

@@ -2,7 +2,7 @@
 
 Sistema web de agendamento para barbearia, salão, clínica de estética e consultório. O cliente escolhe serviço, profissional e horário livre. O dono vê todas as agendas e o faturamento. O funcionário vê só a própria agenda.
 
-Stack: Django 6.1, PostgreSQL em produção (SQLite no desenvolvimento local), e-mails pelo Resend.
+Stack: Django 6.1; PostgreSQL num sistema de verdade, SQLite no desenvolvimento local e na demonstração publicada; e-mails pelo Resend.
 
 ## Status
 
@@ -80,18 +80,17 @@ Com `DEMO_MODE=1`:
 - **Reset automático, sem cron**: a primeira visita depois de `DEMO_RESET_HORAS` horas da última recriação recria os dados (uma só vez, mesmo com visitas simultâneas). A faixa no topo mostra a partir de quando. Quem estava logado volta à tela de login.
 - **Proteções**: troca e recuperação de senha desligadas; o login de demonstração não pode ter o e-mail trocado nem o profissional desativado; nenhum e-mail sai de verdade.
 
-## Deploy (Render, plano gratuito)
+## Deploy da demonstração (Render, plano gratuito)
 
-O `render.yaml` descreve o site (gunicorn + WhiteNoise) e o PostgreSQL, ambos no plano gratuito. No Render: **New → Blueprint** e aponte para o repositório. O domínio `.onrender.com` entra sozinho em `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS`.
+O `render.yaml` publica a demo num único serviço gratuito, sem banco externo: **New → Blueprint** no Render e aponte para o repositório. O domínio `.onrender.com` entra sozinho em `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS`.
 
-- O build instala, coleta os estáticos, aplica as migrations (inclusive a exclusion constraint do PostgreSQL, `agenda/0004`, que precisa da extensão `btree_gist`) e recria a demonstração.
-- Health check em `/saude/` (consulta o banco; nunca dispara o reset da demonstração).
-- **Limites do plano gratuito** (confira as regras atuais no Render): o site dorme sem visitas e a primeira visita depois disso leva uns 30 s; o PostgreSQL gratuito expira depois de um prazo se não virar pago. Para a demo não dormir, troque `plan: free` por um plano pago no serviço web; para o banco não expirar, no banco.
-- Para um sistema de verdade, sem demonstração: `DEMO_MODE=0`, tire o `seed_demo` do build, defina `RESEND_API_KEY` e `DEFAULT_FROM_EMAIL` com o domínio verificado no Resend, e crie o dono com `createsuperuser`.
+- **SQLite dentro do serviço.** O disco do plano gratuito é apagado quando o site reinicia ou acorda; ao subir, `migrate` e `seed_demo --se-vencida` recriam o banco e a barbearia. Com o site no ar, a primeira visita depois de `DEMO_RESET_HORAS` recria os dados. Nada expira e não há manutenção.
+- **Vários processos no SQLite.** O banco roda em modo WAL (leituras seguem durante a recriação) e com transações `IMMEDIATE` (duas recriações nunca rodam juntas).
+- Health check em `/saude/` (consulta o banco; nunca dispara o reset).
+- O plano gratuito dorme sem visitas: a primeira visita depois disso leva uns 30 s, mais alguns segundos se a demo for recriada.
 - `PROXIES_CONFIAVEIS=1` faz os limites de tentativas usarem o IP real atrás do proxy do Render. Se os limites parecerem valer para todos os visitantes juntos, é este valor que precisa de ajuste.
-- `python manage.py check --deploy` com as variáveis de produção mostra só dois avisos de HSTS (subdomínios e pré-carga), que dependem do domínio final.
 
-Outros provedores (Railway, Fly.io) usam os mesmos comandos: build `pip install -r requirements.txt && python manage.py collectstatic --no-input`, antes de subir `python manage.py migrate --no-input`, início `gunicorn config.wsgi:application`.
+**Sistema de verdade (sem demonstração):** use PostgreSQL. Crie o banco, defina `DATABASE_URL`, `DEMO_MODE=0`, `RESEND_API_KEY` e `DEFAULT_FROM_EMAIL` (domínio verificado no Resend), tire o `seed_demo` da subida e crie o dono com `createsuperuser`. Só no PostgreSQL existe a exclusion constraint (`agenda/0004`, extensão `btree_gist`) que recusa horários sobrepostos no próprio banco. `python manage.py check --deploy` com as variáveis de produção mostra só dois avisos de HSTS, que dependem do domínio final.
 
 ## Testes
 

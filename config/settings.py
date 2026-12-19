@@ -107,8 +107,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 
 # Banco de dados
-# Produção: PostgreSQL via DATABASE_URL (ex.: postgres://usuario:senha@host:5432/agendamento).
-# Desenvolvimento sem DATABASE_URL: SQLite local.
+# Sistema de verdade: PostgreSQL via DATABASE_URL (ex.: postgres://usuario:senha@host:5432/agendamento).
+# Sem DATABASE_URL: SQLite (desenvolvimento local e a demonstração publicada, que se recria sozinha).
 
 DATABASES = {
     "default": dj_database_url.config(
@@ -117,6 +117,16 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+
+if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
+    # SQLite com mais de um processo (a demo publicada usa SQLite):
+    # WAL deixa as leituras seguirem durante uma escrita; IMMEDIATE pega a trava de escrita
+    # no início da transação, então duas recriações da demo nunca rodam juntas.
+    DATABASES["default"].setdefault("OPTIONS", {}).update({
+        "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
+        "transaction_mode": "IMMEDIATE",
+        "timeout": 30,
+    })
 
 
 # Autenticação: login por e-mail, papéis Dono e Funcionário (grupos).
