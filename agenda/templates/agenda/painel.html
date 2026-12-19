@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block titulo %}Painel · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  <h1>Painel do dia</h1>
+  <p class="sutil">{{ hoje|date:"l, d \d\e F \d\e Y" }}</p>
+
+  {% if user.e_dono %}
+    <p>Você entrou como <strong>Dono</strong>: verá a agenda de todos os profissionais.</p>
+  {% else %}
+    <p>Você entrou como <strong>Funcionário</strong>: verá apenas a sua agenda.</p>
+  {% endif %}
+
+  <p class="sutil">A agenda do dia chega na fase 4.{% if user.is_superuser %} Por enquanto, os cadastros ficam no <a href="{% url 'admin:index' %}">admin</a>.{% endif %}</p>
+</section>
+{% endblock %}

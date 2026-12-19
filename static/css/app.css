@@ -1,0 +1,97 @@
+/* Estilo base provisório (fase 1). Será substituído pelo framework de CSS escolhido. */
+:root {
+  --cor-texto: #1f2328;
+  --cor-sutil: #59636e;
+  --cor-borda: #d0d7de;
+  --cor-fundo: #f6f8fa;
+  --cor-primaria: #1f6feb;
+  --cor-erro: #cf222e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+  line-height: 1.5;
+}
+
+a { color: var(--cor-primaria); }
+
+.aviso-demo {
+  background: #fff8c5;
+  border-bottom: 1px solid #d4a72c;
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.marca { font-weight: 600; text-decoration: none; color: var(--cor-texto); }
+
+.topo-acoes { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+.topo-acoes form { margin: 0; }
+.usuario { color: var(--cor-sutil); }
+
+.conteudo { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+
+.cartao {
+  background: #fff;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  padding: 24px;
+}
+.cartao.estreito { max-width: 400px; margin: 40px auto; }
+.cartao h1 { margin-top: 0; font-size: 22px; }
+
+label { display: block; margin: 16px 0 4px; font-weight: 500; }
+
+input[type="email"], input[type="password"], input[type="text"] {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+}
+input:focus { outline: 2px solid var(--cor-primaria); outline-offset: 1px; }
+
+.botao {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 10px 16px;
+  font-size: 16px;
+  color: #fff;
+  background: var(--cor-primaria);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+}
+form .botao { width: 100%; }
+
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--cor-primaria);
+  cursor: pointer;
+}
+
+.erro { color: var(--cor-erro); margin-top: 8px; font-size: 14px; }
+.sutil { color: var(--cor-sutil); }
+.rodape-cartao { margin-top: 20px; font-size: 14px; text-align: center; }
+
+.mensagens { list-style: none; padding: 0; }
+.mensagens li { padding: 10px 12px; border-radius: 6px; background: #ddf4ff; margin-bottom: 8px; }

@@ -1,0 +1,37 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ nome_estabelecimento }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  {% if demo_mode %}
+    <div class="aviso-demo">Ambiente de demonstração: os dados são reiniciados periodicamente.</div>
+  {% endif %}
+
+  <header class="topo">
+    <a class="marca" href="{% url 'inicio' %}">{{ nome_estabelecimento }}</a>
+    {% if user.is_authenticated %}
+      <nav class="topo-acoes">
+        <span class="usuario">{{ user }}{% if user.papel %} · {{ user.papel }}{% endif %}</span>
+        {% if user.is_superuser %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="link">Sair</button>
+        </form>
+      </nav>
+    {% endif %}
+  </header>
+
+  <main class="conteudo">
+    {% if messages %}
+      <ul class="mensagens">
+        {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</body>
+</html>

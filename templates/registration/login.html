@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block titulo %}Entrar · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<section class="cartao estreito">
+  <h1>Entrar</h1>
+
+  {% if form.non_field_errors %}
+    <div class="erro">E-mail ou senha incorretos.</div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <label for="id_username">E-mail</label>
+    <input type="email" name="username" id="id_username" autocomplete="email" required autofocus
+           value="{{ form.username.value|default_if_none:'' }}">
+
+    <label for="id_password">Senha</label>
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+
+    <button type="submit" class="botao">Entrar</button>
+  </form>
+
+  <p class="rodape-cartao"><a href="{% url 'password_reset' %}">Esqueci minha senha</a></p>
+</section>
+{% endblock %}
