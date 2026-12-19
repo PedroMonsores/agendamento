@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block titulo %}Indisponível na demonstração · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<section class="cartao estreito">
+  <h1>Indisponível na demonstração</h1>
+  <p>Para o próximo visitante sempre conseguir entrar, a troca e a recuperação de senha ficam desligadas aqui.</p>
+  <p class="sutil">Num sistema de verdade, cada pessoa recebe o próprio acesso por e-mail.</p>
+  <p><a href="{% if user.is_authenticated %}{% url 'painel' %}{% else %}{% url 'login' %}{% endif %}">Voltar</a></p>
+</section>
+{% endblock %}

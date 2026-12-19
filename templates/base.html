@@ -9,7 +9,11 @@
 </head>
 <body>
   {% if demo_mode %}
-    <div class="aviso-demo">Ambiente de demonstração: os dados são reiniciados periodicamente.</div>
+    <div class="aviso-demo">
+      Ambiente de demonstração: mexa à vontade, os dados voltam ao estado inicial às {{ proximo_reset|time:"H:i" }}.
+      Nenhum e-mail é enviado de verdade.
+      {% if not user.is_authenticated %}<a href="{% url 'login' %}">Entrar como dono ou funcionário</a>{% endif %}
+    </div>
   {% endif %}
 
   <header class="topo">

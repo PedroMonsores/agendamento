@@ -1,5 +1,7 @@
 Django==6.1.4
 dj-database-url==3.2.0
+gunicorn==27.0.1
 psycopg[binary]==3.3.10
 python-dotenv==1.2.4
 tzdata==2026.6
+whitenoise==6.12.0

@@ -6,16 +6,35 @@
 <section class="cartao estreito">
   <h1>Entrar</h1>
 
-  {% if form.non_field_errors %}
-    <div class="erro">E-mail ou senha incorretos.</div>
+  {% if logins_demo %}
+  <div class="logins-demo">
+    <p class="sutil">Demonstração: entre com um clique.</p>
+    {% for rotulo, descricao, email, senha in logins_demo %}
+      <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <input type="hidden" name="username" value="{{ email }}">
+        <input type="hidden" name="password" value="{{ senha }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="botao{% if not forloop.first %} secundario-neutro{% endif %}">{{ rotulo }}</button>
+        <span class="logins-demo-texto">{{ descricao }} · {{ email }} / {{ senha }}</span>
+      </form>
+    {% endfor %}
+    <p class="separador"><span>ou com e-mail e senha</span></p>
+  </div>
   {% endif %}
 
-  <form method="post" novalidate>
+  {% if bloqueado %}
+    <div class="erro" role="alert">Muitas tentativas erradas deste endereço. Espere 15 minutos e tente de novo.</div>
+  {% elif form.non_field_errors %}
+    <div class="erro" role="alert">E-mail ou senha incorretos.</div>
+  {% endif %}
+
+  <form method="post" action="{% url 'login' %}" novalidate>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
 
     <label for="id_username">E-mail</label>
-    <input type="email" name="username" id="id_username" autocomplete="email" required autofocus
+    <input type="email" name="username" id="id_username" autocomplete="email" required {% if not logins_demo %}autofocus{% endif %}
            value="{{ form.username.value|default_if_none:'' }}">
 
     <label for="id_password">Senha</label>
@@ -24,6 +43,6 @@
     <button type="submit" class="botao">Entrar</button>
   </form>
 
-  <p class="rodape-cartao"><a href="{% url 'password_reset' %}">Esqueci minha senha</a></p>
+  {% if not demo_mode %}<p class="rodape-cartao"><a href="{% url 'password_reset' %}">Esqueci minha senha</a></p>{% endif %}
 </section>
 {% endblock %}

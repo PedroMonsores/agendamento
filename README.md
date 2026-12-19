@@ -13,7 +13,7 @@ Stack: Django 6.1, PostgreSQL em produção (SQLite no desenvolvimento local), e
 | 3 · Disponibilidade e agendamento público | Cálculo de horários livres, página do cliente, trava de conflito no banco | Concluída |
 | 4 · Painel do dia e bloqueios | Agenda por profissional, status, agendamento manual, remarcação, bloqueios | Concluída |
 | 5 · Relatório mensal | Atendimentos e faturamento por profissional e serviço, gráfico, CSV | Concluída |
-| 6 · Demo e deploy | Dados de exemplo, reset, login demo, HTTPS | A fazer |
+| 6 · Demo e deploy | Dados de exemplo, reset, login demo, proteções, configuração de produção | Pronta; falta publicar |
 
 ## Rodar localmente
 
@@ -29,6 +29,12 @@ copy .env.example .env          # Windows (cp no Linux/macOS)
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
+```
+
+Para ver o sistema já com dados, crie a barbearia de demonstração (apaga os dados locais, mantém superusuários):
+
+```bash
+python manage.py seed_demo --force
 ```
 
 Abra http://127.0.0.1:8000/ para a página pública de agendamento. A equipe entra em http://127.0.0.1:8000/conta/login/ (link “Área da equipe” no rodapé) com o e-mail e a senha do superusuário.
@@ -65,6 +71,27 @@ A página inicial é pública: serviço → profissional (ou “qualquer profiss
 - O dono vê o estabelecimento inteiro e exporta o CSV do mês (um agendamento por linha, separado por ponto e vírgula, abre direto no Excel; sem telefone nem e-mail do cliente). O funcionário vê só o próprio relatório.
 - O gráfico é SVG gerado no servidor, sem biblioteca de JavaScript; os mesmos valores estão numa tabela logo abaixo.
 
+## Demonstração do portfólio
+
+Com `DEMO_MODE=1`:
+
+- **Logins de um clique** na tela de entrada: `dono@demo.com` e `funcionario@demo.com`, senha `demo1234`.
+- **Dados de exemplo** (`agenda/demo.py`, comando `seed_demo`): a “Barbearia Navalha” com 3 profissionais, 8 serviços, 160 clientes fictícios, três meses de histórico, o dia de hoje em andamento e duas semanas agendadas. O corte subiu de R$ 40 para R$ 45 neste mês, para mostrar o preço congelado nos meses anteriores.
+- **Reset automático**: o cron roda `seed_demo` a cada `DEMO_RESET_HORAS` horas (horas cheias UTC múltiplas do valor); a faixa no topo mostra o horário do próximo.
+- **Proteções**: troca e recuperação de senha desligadas; o login de demonstração não pode ter o e-mail trocado nem o profissional desativado; nenhum e-mail sai de verdade.
+
+## Deploy (Render)
+
+O `render.yaml` descreve tudo: site (gunicorn + WhiteNoise), PostgreSQL gerenciado e o cron de reset. No Render: **New → Blueprint** e aponte para o repositório. O domínio `.onrender.com` entra sozinho em `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS`.
+
+- Cada deploy aplica as migrations, inclusive a exclusion constraint do PostgreSQL (`agenda/0004`, precisa da extensão `btree_gist`), e recria a demonstração.
+- Health check em `/saude/` (consulta o banco).
+- Para um sistema de verdade, sem demonstração: `DEMO_MODE=0`, apague o cron do blueprint, defina `RESEND_API_KEY` e `DEFAULT_FROM_EMAIL` com o domínio verificado no Resend, e crie o dono com `createsuperuser`.
+- `PROXIES_CONFIAVEIS=1` faz os limites de tentativas usarem o IP real atrás do proxy do Render. Se os limites parecerem valer para todos os visitantes juntos, é este valor que precisa de ajuste.
+- `python manage.py check --deploy` com as variáveis de produção mostra só dois avisos de HSTS (subdomínios e pré-carga), que dependem do domínio final.
+
+Outros provedores (Railway, Fly.io) usam os mesmos comandos: build `pip install -r requirements.txt && python manage.py collectstatic --no-input`, antes de subir `python manage.py migrate --no-input`, início `gunicorn config.wsgi:application`, e um agendador chamando `python manage.py seed_demo`.
+
 ## Testes
 
 ```bash
@@ -78,7 +105,8 @@ O teste da exclusion constraint só roda com PostgreSQL (`DATABASE_URL=postgres:
 ```
 config/   configurações, URLs raiz, settings de teste
 contas/   usuário com login por e-mail, papéis, controle de acesso
-agenda/   serviços, profissionais, expediente, bloqueios, clientes, agendamentos
+agenda/   serviços, profissionais, expediente, bloqueios, clientes, agendamentos,
+          disponibilidade, reservas, painel, relatório, demonstração
 templates/  base, página pública, gestão, login, e-mails
 static/   CSS
 ```

@@ -20,13 +20,26 @@ def ip_do_cliente(request):
     return request.META.get("REMOTE_ADDR", "desconhecido")
 
 
-def excedeu_limite(request, acao, limite, janela_segundos):
-    """Conta mais uma tentativa de `acao` para este IP; True se passou do limite na janela."""
-    chave = f"limite:{acao}:{ip_do_cliente(request)}"
+def _chave(request, acao):
+    return f"limite:{acao}:{ip_do_cliente(request)}"
+
+
+def registrar_tentativa(request, acao, janela_segundos):
+    """Conta mais uma tentativa de `acao` para este IP e devolve o total na janela."""
+    chave = _chave(request, acao)
     cache.add(chave, 0, timeout=janela_segundos)
     try:
-        tentativas = cache.incr(chave)
+        return cache.incr(chave)
     except ValueError:  # a chave expirou entre o add e o incr
         cache.set(chave, 1, timeout=janela_segundos)
-        tentativas = 1
-    return tentativas > limite
+        return 1
+
+
+def limite_atingido(request, acao, limite):
+    """True se este IP já fez `limite` tentativas de `acao` na janela atual (sem contar mais uma)."""
+    return cache.get(_chave(request, acao), 0) >= limite
+
+
+def excedeu_limite(request, acao, limite, janela_segundos):
+    """Conta mais uma tentativa de `acao` para este IP; True se passou do limite na janela."""
+    return registrar_tentativa(request, acao, janela_segundos) > limite

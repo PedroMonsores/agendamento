@@ -1,6 +1,7 @@
 from datetime import datetime, time, timedelta
 
 from django import forms
+from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
@@ -86,6 +87,19 @@ class ProfissionalForm(forms.ModelForm):
             # Usuário sem profissional (ex.: o dono que também atende): será vinculado.
             self.usuario_existente = existente
         return email
+
+    def clean(self):
+        dados = super().clean()
+        from .demo import e_conta_demo
+
+        atual = self.instance.usuario if self.instance.pk and self.instance.usuario_id else None
+        if settings.DEMO_MODE and e_conta_demo(atual):
+            # O próximo visitante precisa conseguir entrar com o login de demonstração.
+            if "email_acesso" in dados and dados["email_acesso"] != atual.email:
+                self.add_error("email_acesso", "Na demonstração, o login de demonstração não pode ser trocado nem removido.")
+            if dados.get("ativo") is False:
+                self.add_error("ativo", "Na demonstração, o profissional do login de demonstração não pode ser desativado.")
+        return dados
 
 
 class DiaExpedienteForm(forms.Form):

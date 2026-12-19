@@ -408,3 +408,11 @@ input[type="month"] { padding: 4px 8px; font-size: 14px; border: 1px solid var(-
 }
 .grafico-rolagem { overflow-x: auto; }
 .grafico-rolagem .grafico { min-width: 560px; }
+
+/* Demonstração */
+.logins-demo form { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.logins-demo .botao { margin-top: 0; }
+.logins-demo-texto { font-size: 13px; color: var(--cor-sutil); text-align: center; }
+.logins-demo .separador { display: flex; align-items: center; gap: 12px; margin: 20px 0 4px; font-size: 13px; color: var(--cor-sutil); }
+.logins-demo .separador::before, .logins-demo .separador::after { content: ""; flex: 1; border-top: 1px solid var(--cor-borda); }
+.aviso-demo a { margin-left: 4px; }

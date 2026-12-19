@@ -39,8 +39,16 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_lista("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_lista("CSRF_TRUSTED_ORIGINS")
 
+# No Render, o domínio .onrender.com do serviço vem nesta variável.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+
 # Modo demonstração (portfólio): dados de exemplo, reset periódico, e-mails não saem.
 DEMO_MODE = env_bool("DEMO_MODE", False)
+# De quantas em quantas horas o cron roda `seed_demo` (horas cheias UTC múltiplas deste valor).
+DEMO_RESET_HORAS = int(os.environ.get("DEMO_RESET_HORAS", "6"))
 
 # Quantos proxies reversos do provedor ficam na frente do Django (0 = acesso direto).
 # Define qual entrada do X-Forwarded-For é o IP real do cliente.
@@ -48,6 +56,8 @@ PROXIES_CONFIAVEIS = int(os.environ.get("PROXIES_CONFIAVEIS", "0"))
 
 # Limite de agendamentos enviados pela página pública, por IP, a cada hora.
 LIMITE_AGENDAMENTOS_POR_HORA = int(os.environ.get("LIMITE_AGENDAMENTOS_POR_HORA", "10"))
+# Limite de tentativas de login com erro, por IP, a cada 15 minutos.
+LIMITE_LOGIN_FALHAS = int(os.environ.get("LIMITE_LOGIN_FALHAS", "10"))
 
 
 # Aplicações
@@ -65,12 +75,14 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "agenda.demo.DemoMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -142,6 +154,27 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Em produção, o WhiteNoise serve os estáticos com nome versionado e compressão.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
+}
+
+
+# Logs no console (o provedor de hospedagem guarda a saída do processo).
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {"agenda": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}
+
 
 # E-mail
 # Sem RESEND_API_KEY (ou em modo demo): e-mails vão para o console.
@@ -180,6 +213,7 @@ else:
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SECURE_REDIRECT_EXEMPT = [r"^saude/$"]  # o health check do provedor chega por HTTP interno
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "0"))
