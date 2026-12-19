@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block titulo %}Expediente de {{ profissional.nome }} · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  <h1>Expediente de {{ profissional.nome }}</h1>
+  <p class="sutil">Marque os dias de trabalho. O intervalo (almoço) é opcional e não aparece como horário livre.</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {% for erro in formset.non_form_errors %}<div class="erro">{{ erro }}</div>{% endfor %}
+
+    <div class="tabela-rolagem">
+    <table class="tabela expediente">
+      <thead>
+        <tr><th>Dia</th><th>Trabalha</th><th>Início</th><th>Fim</th><th>Intervalo de</th><th>até</th></tr>
+      </thead>
+      <tbody>
+        {% for dia, form in formset.dias %}
+        <tr class="{% if form.errors %}com-erro{% endif %}">
+          <th scope="row">{{ dia }}</th>
+          <td><label class="sr-only" for="{{ form.trabalha.id_for_label }}">Trabalha: {{ dia }}</label>{{ form.trabalha }}</td>
+          <td><label class="sr-only" for="{{ form.inicio.id_for_label }}">Início</label>{{ form.inicio }}</td>
+          <td><label class="sr-only" for="{{ form.fim.id_for_label }}">Fim</label>{{ form.fim }}</td>
+          <td><label class="sr-only" for="{{ form.intervalo_inicio.id_for_label }}">Início do intervalo</label>{{ form.intervalo_inicio }}</td>
+          <td><label class="sr-only" for="{{ form.intervalo_fim.id_for_label }}">Fim do intervalo</label>{{ form.intervalo_fim }}</td>
+        </tr>
+        {% if form.errors %}
+        <tr class="linha-erro"><td colspan="6">{% for erro in form.non_field_errors %}<div class="erro">{{ dia }}: {{ erro }}</div>{% endfor %}{% for campo in form %}{% for erro in campo.errors %}<div class="erro">{{ dia }}, {{ campo.label|lower }}: {{ erro }}</div>{% endfor %}{% endfor %}</td></tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    <div class="acoes-form">
+      <button type="submit" class="botao">Salvar expediente</button>
+      <a href="{% url 'profissionais' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

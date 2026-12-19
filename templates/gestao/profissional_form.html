@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titulo %}{% if profissional %}{{ profissional.nome }}{% else %}Novo profissional{% endif %} · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<section class="cartao medio">
+  <h1>{% if profissional %}Editar profissional: {{ profissional.nome }}{% else %}Novo profissional{% endif %}</h1>
+
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    <div class="acoes-form">
+      <button type="submit" class="botao">Salvar</button>
+      <a href="{% url 'profissionais' %}">Cancelar</a>
+    </div>
+  </form>
+
+  {% if profissional %}
+  <div class="bloco-extra">
+    <a href="{% url 'profissional_expediente' profissional.pk %}">Editar dias e horários de trabalho</a>
+    {% if profissional.usuario and profissional.usuario.is_active %}
+      <form method="post" action="{% url 'profissional_convite' profissional.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="link">
+          {% if profissional.usuario.has_usable_password %}Enviar link para trocar a senha{% else %}Reenviar convite{% endif %}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

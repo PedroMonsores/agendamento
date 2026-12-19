@@ -1,0 +1,9 @@
+{% autoescape off %}Olá, {{ nome }}.
+
+Você foi cadastrado na agenda de {{ estabelecimento }}.
+
+Para criar sua senha e acessar sua agenda, abra o link abaixo:
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+Depois, entre com este e-mail ({{ email }}) e a senha que você escolher.
+{% endautoescape %}

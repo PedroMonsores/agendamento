@@ -1,0 +1,136 @@
+from django import forms
+from django.db.models import Q
+
+from contas.models import Usuario, normalizar_email
+
+from .models import Configuracao, DiaSemana, Profissional, Servico
+
+HORA = forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
+
+
+class ServicoForm(forms.ModelForm):
+    preco = forms.DecimalField(
+        label="Preço (R$)", max_digits=8, decimal_places=2, min_value=0, localize=True,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "45,00"}),
+    )
+
+    class Meta:
+        model = Servico
+        fields = ["nome", "descricao", "duracao_min", "preco", "ativo"]
+        widgets = {
+            "descricao": forms.Textarea(attrs={"rows": 3}),
+            "duracao_min": forms.NumberInput(attrs={"min": 5, "step": 5}),
+        }
+        help_texts = {"duracao_min": "Tempo que o serviço ocupa na agenda."}
+
+
+class ProfissionalForm(forms.ModelForm):
+    email_acesso = forms.EmailField(
+        label="E-mail de acesso",
+        required=False,
+        help_text="Opcional. Com e-mail, o profissional recebe um convite para criar a senha e ver a própria agenda. "
+        "Deixe vazio para tirar o acesso.",
+    )
+
+    class Meta:
+        model = Profissional
+        fields = ["nome", "servicos", "ativo"]
+        widgets = {"servicos": forms.CheckboxSelectMultiple}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        filtro = Q(ativo=True)
+        if self.instance.pk:
+            filtro |= Q(pk__in=self.instance.servicos.values("pk"))
+        self.fields["servicos"].queryset = Servico.objects.filter(filtro)
+        self.fields["servicos"].help_text = "Só os serviços marcados podem ser agendados com este profissional."
+        if self.instance.usuario_id:
+            self.fields["email_acesso"].initial = self.instance.usuario.email
+        self.usuario_existente = None
+
+    def clean_email_acesso(self):
+        email = normalizar_email(self.cleaned_data.get("email_acesso"))
+        if not email:
+            return ""
+        atual = self.instance.usuario if self.instance.usuario_id else None
+        existente = Usuario.objects.filter(email__iexact=email).first()
+        if existente and existente != atual:
+            if atual:
+                raise forms.ValidationError("Já existe outro usuário com este e-mail.")
+            outro = Profissional.objects.filter(usuario=existente).first()
+            if outro:
+                raise forms.ValidationError(f"Este e-mail já é o acesso de {outro.nome}.")
+            if not existente.is_active:
+                raise forms.ValidationError("Este e-mail pertence a um usuário desativado.")
+            # Usuário sem profissional (ex.: o dono que também atende): será vinculado.
+            self.usuario_existente = existente
+        return email
+
+
+class DiaExpedienteForm(forms.Form):
+    trabalha = forms.BooleanField(label="Trabalha", required=False)
+    inicio = forms.TimeField(label="Início", required=False, widget=HORA)
+    fim = forms.TimeField(label="Fim", required=False, widget=HORA)
+    intervalo_inicio = forms.TimeField(label="Intervalo de", required=False, widget=HORA)
+    intervalo_fim = forms.TimeField(label="até", required=False, widget=HORA)
+
+    def clean(self):
+        dados = super().clean()
+        if not dados.get("trabalha"):
+            return dados
+        inicio, fim = dados.get("inicio"), dados.get("fim")
+        int_ini, int_fim = dados.get("intervalo_inicio"), dados.get("intervalo_fim")
+        if not inicio or not fim:
+            raise forms.ValidationError("Informe início e fim.")
+        if fim <= inicio:
+            raise forms.ValidationError("O fim precisa ser depois do início.")
+        if bool(int_ini) != bool(int_fim):
+            raise forms.ValidationError("Preencha os dois horários do intervalo, ou deixe os dois vazios.")
+        if int_ini and not (inicio <= int_ini < int_fim <= fim):
+            raise forms.ValidationError("O intervalo precisa ficar dentro do expediente.")
+        return dados
+
+
+class BaseExpedienteFormSet(forms.BaseFormSet):
+    def dias(self):
+        """Pares (rótulo do dia, formulário), de segunda a domingo."""
+        return list(zip(DiaSemana.labels, self.forms))
+
+
+ExpedienteFormSet = forms.formset_factory(
+    DiaExpedienteForm, formset=BaseExpedienteFormSet, extra=0, min_num=7, max_num=7, validate_min=True, validate_max=True
+)
+
+
+def expediente_inicial(profissional):
+    existentes = {e.dia_semana: e for e in profissional.expedientes.all()}
+    inicial = []
+    for dia in DiaSemana.values:
+        exp = existentes.get(dia)
+        if exp:
+            inicial.append({
+                "trabalha": True, "inicio": exp.inicio, "fim": exp.fim,
+                "intervalo_inicio": exp.intervalo_inicio, "intervalo_fim": exp.intervalo_fim,
+            })
+        else:
+            inicial.append({"trabalha": False})
+    return inicial
+
+
+GRADE_OPCOES = [(5, "5 min"), (10, "10 min"), (15, "15 min"), (20, "20 min"), (30, "30 min"), (60, "60 min")]
+
+
+class ConfiguracaoForm(forms.ModelForm):
+    intervalo_grade_min = forms.TypedChoiceField(
+        label="Intervalo da grade", choices=GRADE_OPCOES, coerce=int,
+        help_text="Os horários oferecidos ao cliente começam em múltiplos deste valor.",
+    )
+
+    class Meta:
+        model = Configuracao
+        fields = ["nome", "intervalo_grade_min", "antecedencia_min_horas", "janela_max_dias", "cancelamento_limite_horas"]
+        help_texts = {
+            "antecedencia_min_horas": "Com 1 h, às 14:00 o primeiro horário oferecido é 15:00.",
+            "janela_max_dias": "Até quantos dias à frente o cliente pode marcar.",
+            "cancelamento_limite_horas": "Depois disso, só o estabelecimento cancela.",
+        }

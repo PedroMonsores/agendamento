@@ -9,7 +9,7 @@ Stack: Django 6.1, PostgreSQL em produção (SQLite no desenvolvimento local), e
 | Fase | Conteúdo | Situação |
 | --- | --- | --- |
 | 1 · Fundação | Projeto, login por e-mail, grupos Dono e Funcionário, modelos e migrations | Concluída |
-| 2 · Cadastros | Serviços, profissionais, expediente, configuração | A fazer |
+| 2 · Cadastros | Serviços, profissionais com convite de acesso, expediente, configuração | Concluída |
 | 3 · Disponibilidade e agendamento público | Cálculo de horários livres, página do cliente, trava de conflito no banco | A fazer |
 | 4 · Painel do dia e bloqueios | Agenda por profissional, status, agendamento manual | A fazer |
 | 5 · Relatório mensal | Atendimentos e faturamento | A fazer |
@@ -38,7 +38,7 @@ Abra http://127.0.0.1:8000/ e entre com o e-mail e a senha do superusuário.
 - **Dono**: grupo `Dono` (o superusuário também conta como dono). Vê e altera tudo.
 - **Funcionário**: grupo `Funcionário`, ligado a um Profissional. Vê só a própria agenda.
 
-Os dois grupos são criados pela migration `contas/0002_grupos_papeis`. Até a fase 2, usuários e profissionais são cadastrados pelo admin (`/admin/`).
+Os dois grupos são criados pela migration `contas/0002_grupos_papeis`. O dono cadastra serviços, profissionais, expediente e configuração no menu do sistema. Ao informar o e-mail de um profissional, ele recebe um convite para criar a senha e entra como Funcionário.
 
 ## Testes
 

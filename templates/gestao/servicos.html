@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block titulo %}Serviços · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <h1>Serviços</h1>
+  <a class="botao" href="{% url 'servico_novo' %}">Novo serviço</a>
+</div>
+
+{% if servicos %}
+<div class="cartao sem-padding">
+  <table class="tabela">
+    <thead>
+      <tr><th>Serviço</th><th class="num">Duração</th><th class="num">Preço</th><th>Situação</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for servico in servicos %}
+      <tr class="{% if not servico.ativo %}inativo{% endif %}">
+        <td><a href="{% url 'servico_editar' servico.pk %}">{{ servico.nome }}</a></td>
+        <td class="num">{{ servico.duracao_min }} min</td>
+        <td class="num">R$ {{ servico.preco }}</td>
+        <td>{% if servico.ativo %}Ativo{% else %}Inativo{% endif %}</td>
+        <td class="direita">
+          <form method="post" action="{% url 'servico_alternar' servico.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="link">{% if servico.ativo %}Desativar{% else %}Ativar{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="sutil">Serviços inativos somem da página de agendamento, mas continuam no histórico e nos relatórios.</p>
+{% else %}
+<div class="cartao vazio">
+  <p>Nenhum serviço cadastrado ainda.</p>
+  <a class="botao" href="{% url 'servico_novo' %}">Cadastrar o primeiro serviço</a>
+</div>
+{% endif %}
+{% endblock %}

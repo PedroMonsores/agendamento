@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block titulo %}Profissionais · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <h1>Profissionais</h1>
+  <a class="botao" href="{% url 'profissional_novo' %}">Novo profissional</a>
+</div>
+
+{% if profissionais %}
+<div class="cartao sem-padding">
+  <table class="tabela">
+    <thead>
+      <tr><th>Profissional</th><th>Serviços</th><th>Expediente</th><th>Acesso</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for p in profissionais %}
+      <tr class="{% if not p.ativo %}inativo{% endif %}">
+        <td>
+          <a href="{% url 'profissional_editar' p.pk %}">{{ p.nome }}</a>
+          {% if not p.ativo %}<span class="etiqueta">inativo</span>{% endif %}
+        </td>
+        <td>{% for s in p.servicos.all %}{{ s.nome }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="alerta-texto">nenhum</span>{% endfor %}</td>
+        <td>
+          {% for e in p.expedientes.all %}
+            <div>{{ e.get_dia_semana_display|slice:":3" }} {{ e.inicio|time:"H:i" }}–{{ e.fim|time:"H:i" }}</div>
+          {% empty %}
+            <span class="alerta-texto">não definido</span>
+          {% endfor %}
+        </td>
+        <td>
+          {% if p.usuario %}
+            {{ p.usuario.email }}
+            {% if not p.usuario.has_usable_password %}<span class="etiqueta">convite pendente</span>{% endif %}
+          {% else %}
+            <span class="sutil">sem acesso</span>
+          {% endif %}
+        </td>
+        <td class="direita"><a href="{% url 'profissional_expediente' p.pk %}">Expediente</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="cartao vazio">
+  <p>Nenhum profissional cadastrado ainda.</p>
+  <a class="botao" href="{% url 'profissional_novo' %}">Cadastrar o primeiro profissional</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ titulo }} · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<section class="cartao medio">
+  <h1>{{ titulo }}</h1>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    <div class="acoes-form">
+      <button type="submit" class="botao">Salvar</button>
+      {% if voltar %}<a href="{% url voltar %}">Cancelar</a>{% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}
