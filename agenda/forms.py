@@ -1,11 +1,32 @@
+from datetime import datetime, time, timedelta
+
 from django import forms
 from django.db.models import Q
+from django.utils import timezone
 
 from contas.models import Usuario, normalizar_email
 
 from .models import Configuracao, DiaSemana, Profissional, Servico
 
 HORA = forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
+DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+TELEFONE = forms.TextInput(
+    attrs={"type": "tel", "autocomplete": "tel", "inputmode": "tel", "placeholder": "(21) 99999-0000"}
+)
+
+
+def normalizar_telefone(valor):
+    """Só os dígitos, sem o +55; levanta ValidationError se não tiver DDD + número."""
+    digitos = "".join(c for c in valor if c.isdigit())
+    if digitos.startswith("55") and len(digitos) in (12, 13):
+        digitos = digitos[2:]
+    if len(digitos) not in (10, 11):
+        raise forms.ValidationError("Informe o telefone com DDD, por exemplo (21) 99999-0000.")
+    return digitos
+
+
+def _no_fuso(dia, hora):
+    return datetime.combine(dia, hora, tzinfo=timezone.get_current_timezone())
 
 
 class ServicoForm(forms.ModelForm):
@@ -140,11 +161,7 @@ class DadosClienteForm(forms.Form):
     """Dados do cliente na página pública: só o necessário para o atendimento (LGPD)."""
 
     nome = forms.CharField(label="Seu nome", max_length=120, widget=forms.TextInput(attrs={"autocomplete": "name"}))
-    telefone = forms.CharField(
-        label="Telefone (com DDD)",
-        max_length=20,
-        widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "inputmode": "tel", "placeholder": "(21) 99999-0000"}),
-    )
+    telefone = forms.CharField(label="Telefone (com DDD)", max_length=20, widget=TELEFONE)
     email = forms.EmailField(
         label="E-mail",
         help_text="A confirmação e o link para cancelar chegam aqui.",
@@ -158,12 +175,120 @@ class DadosClienteForm(forms.Form):
         return nome
 
     def clean_telefone(self):
-        digitos = "".join(c for c in self.cleaned_data["telefone"] if c.isdigit())
-        if digitos.startswith("55") and len(digitos) in (12, 13):
-            digitos = digitos[2:]
-        if len(digitos) not in (10, 11):
-            raise forms.ValidationError("Informe o telefone com DDD, por exemplo (21) 99999-0000.")
-        return digitos
+        return normalizar_telefone(self.cleaned_data["telefone"])
 
     def clean_email(self):
         return normalizar_email(self.cleaned_data["email"])
+
+
+class _DataHoraMixin:
+    """Junta os campos `data` e `hora` em `inicio` (com fuso)."""
+
+    def _inicio(self):
+        dia, hora = self.cleaned_data.get("data"), self.cleaned_data.get("hora")
+        if dia and hora:
+            self.cleaned_data["inicio"] = _no_fuso(dia, hora)
+
+
+class AgendamentoManualForm(_DataHoraMixin, forms.Form):
+    """Agendamento feito pela equipe (cliente que ligou ou chegou sem marcar)."""
+
+    profissional = forms.ModelChoiceField(Profissional.objects.none(), empty_label=None)
+    servico = forms.ModelChoiceField(Servico.objects.none(), label="Serviço", empty_label=None)
+    data = forms.DateField(widget=DATA)
+    hora = forms.TimeField(label="Horário", widget=HORA)
+    nome = forms.CharField(label="Nome do cliente", max_length=120)
+    telefone = forms.CharField(label="Telefone", max_length=20, required=False, widget=TELEFONE)
+    email = forms.EmailField(
+        label="E-mail", required=False, help_text="Opcional. Com e-mail, o cliente recebe a confirmação."
+    )
+    observacoes = forms.CharField(label="Observações", required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["profissional"].queryset = Profissional.objects.filter(ativo=True).order_by("nome")
+        self.fields["servico"].queryset = Servico.objects.filter(ativo=True).order_by("nome")
+        self.fields["servico"].label_from_instance = lambda s: f"{s.nome} · {s.duracao_min} min · R$ {s.preco}"
+
+    def clean_nome(self):
+        return " ".join(self.cleaned_data["nome"].split())
+
+    def clean_telefone(self):
+        valor = self.cleaned_data["telefone"]
+        return normalizar_telefone(valor) if valor.strip() else ""
+
+    def clean_email(self):
+        return normalizar_email(self.cleaned_data["email"])
+
+    def clean(self):
+        dados = super().clean()
+        prof, servico = dados.get("profissional"), dados.get("servico")
+        if prof and servico and not prof.servicos.filter(pk=servico.pk).exists():
+            self.add_error("servico", f"{prof.nome} não faz este serviço.")
+        self._inicio()
+        return dados
+
+
+class RemarcarForm(_DataHoraMixin, forms.Form):
+    profissional = forms.ModelChoiceField(Profissional.objects.none(), empty_label=None)
+    data = forms.DateField(widget=DATA)
+    hora = forms.TimeField(label="Horário", widget=HORA)
+
+    def __init__(self, *args, agendamento, **kwargs):
+        local = timezone.localtime(agendamento.inicio)
+        kwargs.setdefault(
+            "initial", {"profissional": agendamento.profissional_id, "data": local.date(), "hora": local.time()}
+        )
+        super().__init__(*args, **kwargs)
+        self.fields["profissional"].queryset = (
+            Profissional.objects.filter(Q(ativo=True, servicos=agendamento.servico_id) | Q(pk=agendamento.profissional_id))
+            .distinct()
+            .order_by("nome")
+        )
+
+    def clean(self):
+        dados = super().clean()
+        self._inicio()
+        return dados
+
+
+class BloqueioForm(forms.Form):
+    """Folga, almoço fora do padrão, compromisso. O dono escolhe o profissional; o funcionário bloqueia a própria agenda."""
+
+    profissional = forms.ModelChoiceField(Profissional.objects.none(), empty_label=None)
+    de = forms.DateField(label="Data", widget=DATA)
+    ate = forms.DateField(
+        label="Até a data", required=False, widget=DATA, help_text="Para vários dias seguidos (férias, por exemplo)."
+    )
+    dia_inteiro = forms.BooleanField(label="Dia inteiro", required=False)
+    das = forms.TimeField(label="Das", required=False, widget=HORA)
+    as_ = forms.TimeField(label="Às", required=False, widget=HORA)
+    motivo = forms.CharField(max_length=200, required=False, widget=forms.TextInput(attrs={"placeholder": "Médico, folga, curso..."}))
+
+    def __init__(self, *args, profissionais, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["profissional"].queryset = profissionais
+        if profissionais.count() == 1:
+            self.fields["profissional"].initial = profissionais.first()
+            self.fields["profissional"].widget = forms.HiddenInput()
+
+    def clean(self):
+        dados = super().clean()
+        de = dados.get("de")
+        if not de:
+            return dados
+        ate = dados.get("ate") or de
+        if ate < de:
+            self.add_error("ate", "A data final precisa ser igual ou depois da inicial.")
+            return dados
+        if dados.get("dia_inteiro"):
+            dados["inicio"] = _no_fuso(de, time.min)
+            dados["fim"] = _no_fuso(ate + timedelta(days=1), time.min)
+            return dados
+        das, as_ = dados.get("das"), dados.get("as_")
+        if not das or not as_:
+            raise forms.ValidationError("Informe o horário inicial e final, ou marque “Dia inteiro”.")
+        dados["inicio"], dados["fim"] = _no_fuso(de, das), _no_fuso(ate, as_)
+        if dados["fim"] <= dados["inicio"]:
+            raise forms.ValidationError("O fim precisa ser depois do início.")
+        return dados

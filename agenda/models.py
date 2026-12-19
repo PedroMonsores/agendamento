@@ -172,11 +172,16 @@ class Bloqueio(models.Model):
 
 
 class Cliente(models.Model):
-    """Cliente final. Não tem login: agenda com nome, telefone e e-mail."""
+    """
+    Cliente final. Não tem login: agenda com nome, telefone e e-mail.
+
+    Telefone e e-mail são obrigatórios na página pública; no agendamento manual
+    (cliente que chegou sem marcar) a equipe pode deixá-los em branco.
+    """
 
     nome = models.CharField(max_length=120)
-    telefone = models.CharField(max_length=20)
-    email = models.EmailField("e-mail")
+    telefone = models.CharField(max_length=20, blank=True)
+    email = models.EmailField("e-mail", blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -186,7 +191,7 @@ class Cliente(models.Model):
         indexes = [models.Index(fields=["telefone"]), models.Index(fields=["email"])]
 
     def __str__(self):
-        return f"{self.nome} ({self.telefone})"
+        return f"{self.nome} ({self.telefone})" if self.telefone else self.nome
 
 
 class Agendamento(models.Model):

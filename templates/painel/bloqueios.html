@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block titulo %}Bloqueios · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <h1>Bloqueios</h1>
+  {% if not sem_profissional %}<a class="botao" href="{% url 'bloqueio_novo' %}">Bloquear horário</a>{% endif %}
+</div>
+
+{% if sem_profissional %}
+  <div class="cartao vazio"><p>Seu login ainda não está ligado a um profissional.</p></div>
+{% elif bloqueios %}
+<div class="cartao sem-padding">
+  <div class="tabela-rolagem">
+  <table class="tabela">
+    <thead><tr>{% if user.e_dono %}<th>Profissional</th>{% endif %}<th>De</th><th>Até</th><th>Motivo</th><th></th></tr></thead>
+    <tbody>
+      {% for b in bloqueios %}
+      <tr>
+        {% if user.e_dono %}<td>{{ b.profissional.nome }}</td>{% endif %}
+        <td>{{ b.inicio|date:"D d/m H:i" }}</td>
+        <td>{{ b.fim|date:"D d/m H:i" }}</td>
+        <td>{{ b.motivo|default:"—" }}</td>
+        <td class="direita">
+          <form method="post" action="{% url 'bloqueio_excluir' b.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="link">Remover</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<p class="sutil">Mostra os bloqueios em andamento e futuros. Horários bloqueados não aparecem na página de agendamento.</p>
+{% else %}
+<div class="cartao vazio">
+  <p>Nenhum bloqueio futuro.</p>
+  <a class="botao" href="{% url 'bloqueio_novo' %}">Bloquear horário</a>
+</div>
+{% endif %}
+{% endblock %}

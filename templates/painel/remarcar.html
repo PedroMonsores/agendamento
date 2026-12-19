@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block titulo %}Remarcar · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<p><a href="{% url 'agendamento_equipe' ag.pk %}">← {{ ag.cliente.nome }}</a></p>
+<section class="cartao medio">
+  <h1>Remarcar</h1>
+  <p class="sutil">{{ ag.cliente.nome }} · {{ ag.servico.nome }} ({{ ag.duracao_min }} min) · hoje em {{ ag.inicio|date:"d/m" }} às {{ ag.inicio|time:"H:i" }} com {{ ag.profissional.nome }}. Preço e duração não mudam.</p>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    {% include "painel/_conflito.html" %}
+    <div class="acoes-form">
+      <button type="submit" class="botao">Remarcar</button>
+      <a href="{% url 'agendamento_equipe' ag.pk %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

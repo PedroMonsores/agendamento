@@ -1,20 +1,13 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from contas.forms import enviar_convite
-from contas.permissoes import dono_obrigatorio, equipe_obrigatoria
+from contas.permissoes import dono_obrigatorio
 
 from .cadastros import salvar_expediente, salvar_profissional
 from .forms import ConfiguracaoForm, ExpedienteFormSet, ProfissionalForm, ServicoForm, expediente_inicial
 from .models import Configuracao, DiaSemana, Profissional, Servico
-
-
-@equipe_obrigatoria
-def painel(request):
-    """Painel provisório. O painel do dia completo chega na fase 4."""
-    return render(request, "agenda/painel.html", {"hoje": timezone.localdate()})
 
 
 # Serviços

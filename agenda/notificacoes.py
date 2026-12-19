@@ -1,4 +1,4 @@
-"""E-mails para o cliente final (confirmação e cancelamento)."""
+"""E-mails para o cliente final (confirmação, remarcação e cancelamento)."""
 
 import logging
 
@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 
 def _enviar(agendamento, request, modelo):
+    if not agendamento.cliente.email:
+        return False  # agendamento manual sem e-mail
     config = Configuracao.carregar()
     contexto = {
         "ag": agendamento,
@@ -37,3 +39,7 @@ def enviar_confirmacao(agendamento, request):
 
 def enviar_cancelamento(agendamento, request):
     return _enviar(agendamento, request, "agendamento_cancelado")
+
+
+def enviar_remarcacao(agendamento, request):
+    return _enviar(agendamento, request, "agendamento_remarcado")

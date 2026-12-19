@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load agenda_extras %}
+
+{% block titulo %}{{ ag.cliente.nome }} · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<p><a href="{{ voltar }}">← Painel de {{ ag.inicio|date:"d/m" }}</a></p>
+
+<section class="cartao medio">
+  <h1>{{ ag.cliente.nome }} <span class="etiqueta status-{{ ag.status }}">{{ ag.get_status_display }}</span></h1>
+
+  <dl class="resumo">
+    <div><dt>Quando</dt><dd>{{ ag.inicio|date:"l, d/m/Y" }}, {{ ag.inicio|time:"H:i" }}–{{ ag.fim|time:"H:i" }}</dd></div>
+    <div><dt>Serviço</dt><dd>{{ ag.servico.nome }} · {{ ag.duracao_min }} min · R$ {{ ag.preco }}</dd></div>
+    <div><dt>Profissional</dt><dd>{{ ag.profissional.nome }}</dd></div>
+    {% if ag.cliente.telefone %}
+    <div><dt>Telefone</dt><dd>
+      <a href="tel:+55{{ ag.cliente.telefone }}">{{ ag.cliente.telefone|telefone }}</a>
+      · <a href="https://wa.me/55{{ ag.cliente.telefone }}" target="_blank" rel="noopener">WhatsApp</a>
+    </dd></div>
+    {% endif %}
+    {% if ag.cliente.email %}<div><dt>E-mail</dt><dd><a href="mailto:{{ ag.cliente.email }}">{{ ag.cliente.email }}</a></dd></div>{% endif %}
+    <div><dt>Origem</dt><dd>{{ ag.get_origem_display }}{% if ag.criado_por %} · por {{ ag.criado_por }}{% endif %}</dd></div>
+    {% if ag.observacoes %}<div><dt>Observações</dt><dd>{{ ag.observacoes|linebreaksbr }}</dd></div>{% endif %}
+  </dl>
+
+  {% if acoes or pode_remarcar %}
+  <div class="acoes-status">
+    {% for status, rotulo in acoes %}
+      <form method="post" action="{% url 'agendamento_status' ag.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="{{ status }}">
+        <button type="submit" class="botao acao-{{ status }}">{{ rotulo }}</button>
+      </form>
+    {% endfor %}
+    {% if pode_remarcar %}<a class="botao secundario-neutro" href="{% url 'agendamento_remarcar' ag.pk %}">Remarcar</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if aguardando_inicio %}
+    <p class="sutil">“Concluído” e “Faltou” aparecem a partir do horário de início.</p>
+  {% endif %}
+</section>
+{% endblock %}

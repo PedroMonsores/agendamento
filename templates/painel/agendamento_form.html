@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block titulo %}Novo agendamento · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<p><a href="{{ voltar }}">← Painel</a></p>
+<section class="cartao medio">
+  <h1>Novo agendamento</h1>
+  <p class="sutil">Para o cliente que ligou ou chegou sem marcar. Aceita encaixe em qualquer minuto; só não deixa sobrepor outro agendamento ou bloqueio.</p>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    {% include "painel/_conflito.html" %}
+    <div class="acoes-form">
+      <button type="submit" class="botao">Agendar</button>
+      <a href="{{ voltar }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

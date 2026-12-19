@@ -17,7 +17,8 @@
     {% if user.is_authenticated and user.papel %}
       {% with rota=request.resolver_match.url_name %}
       <nav class="menu" aria-label="Principal">
-        <a href="{% url 'painel' %}" {% if rota == 'painel' %}aria-current="page"{% endif %}>Painel</a>
+        <a href="{% url 'painel' %}" {% if rota == 'painel' or rota|slice:":11" == 'agendamento' %}aria-current="page"{% endif %}>Painel</a>
+        <a href="{% url 'bloqueios' %}" {% if rota|slice:":8" == 'bloqueio' %}aria-current="page"{% endif %}>Bloqueios</a>
         {% if user.e_dono %}
           <a href="{% url 'servicos' %}" {% if rota|slice:":7" == 'servico' %}aria-current="page"{% endif %}>Serviços</a>
           <a href="{% url 'profissionais' %}" {% if rota|slice:":12" == 'profissional' %}aria-current="page"{% endif %}>Profissionais</a>

@@ -1,0 +1,12 @@
+{% if conflito.agendamentos or conflito.bloqueios %}
+<div class="conflito" role="alert">
+  <ul>
+    {% for ag in conflito.agendamentos %}
+      <li><a href="{% url 'agendamento_equipe' ag.pk %}">{{ ag.inicio|date:"d/m H:i" }}–{{ ag.fim|time:"H:i" }} · {{ ag.cliente.nome }} · {{ ag.servico.nome }}</a></li>
+    {% endfor %}
+    {% for b in conflito.bloqueios %}
+      <li>Bloqueio {{ b.inicio|date:"d/m H:i" }}–{{ b.fim|date:"d/m H:i" }}{% if b.motivo %} · {{ b.motivo }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

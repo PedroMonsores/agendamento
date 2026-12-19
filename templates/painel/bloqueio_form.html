@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block titulo %}Bloquear horário · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<p><a href="{% url 'bloqueios' %}">← Bloqueios</a></p>
+<section class="cartao medio">
+  <h1>Bloquear horário</h1>
+  <p class="sutil">Folga, consulta médica, curso: o período some da página de agendamento.</p>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    {% include "painel/_conflito.html" %}
+    <div class="acoes-form">
+      <button type="submit" class="botao">Bloquear</button>
+      <a href="{% url 'bloqueios' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

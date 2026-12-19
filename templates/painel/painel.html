@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load agenda_extras %}
+
+{% block titulo %}Painel · {{ dia|date:"d/m" }} · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <div>
+    <h1 class="titulo-painel">{{ dia|date:"l, d \d\e F"|lower }}</h1>
+    <p class="sutil subtitulo">
+      {% if user.e_dono %}Agenda de todos os profissionais{% else %}Mostrando apenas a sua agenda{% endif %}
+    </p>
+  </div>
+  <div class="acoes-cabecalho">
+    {% if user.e_dono %}<a class="botao" href="{% url 'agendamento_novo' %}?dia={{ dia|date:'Y-m-d' }}">Novo agendamento</a>{% endif %}
+    {% if not sem_profissional %}<a class="botao secundario-neutro" href="{% url 'bloqueio_novo' %}?dia={{ dia|date:'Y-m-d' }}">Bloquear horário</a>{% endif %}
+  </div>
+</div>
+
+<nav class="navegacao-dia" aria-label="Escolher dia">
+  <a href="?dia={{ anterior|date:'Y-m-d' }}" aria-label="Dia anterior">←</a>
+  {% if dia != hoje %}<a href="?dia={{ hoje|date:'Y-m-d' }}">Hoje</a>{% else %}<span class="hoje">Hoje</span>{% endif %}
+  <a href="?dia={{ seguinte|date:'Y-m-d' }}" aria-label="Dia seguinte">→</a>
+  <form method="get" class="ir-para">
+    <label for="id_ir_dia" class="sr-only">Ir para a data</label>
+    <input type="date" id="id_ir_dia" name="dia" value="{{ dia|date:'Y-m-d' }}">
+    <button type="submit" class="link">Ir</button>
+  </form>
+</nav>
+
+{% if sem_profissional %}
+  <div class="cartao vazio">
+    <p>Seu login ainda não está ligado a um profissional, então não há agenda para mostrar.</p>
+    <p class="sutil">Peça ao dono para informar o seu e-mail no cadastro de profissionais.</p>
+  </div>
+{% else %}
+  <dl class="resumo-dia">
+    <div><dt>Agendamentos</dt><dd>{{ resumo.agendamentos }}</dd></div>
+    <div><dt>Concluídos</dt><dd>{{ resumo.concluidos }}</dd></div>
+    <div><dt>Faltas</dt><dd>{{ resumo.faltas }}</dd></div>
+    <div><dt>Cancelados</dt><dd>{{ resumo.cancelados }}</dd></div>
+    <div><dt>Previsto</dt><dd>R$ {{ resumo.previsto }}</dd></div>
+  </dl>
+
+  {% if not grade.colunas %}
+    <div class="cartao vazio"><p>Nenhum profissional ativo. <a href="{% url 'profissionais' %}">Cadastre a equipe</a>.</p></div>
+  {% else %}
+  <div class="grade-rolagem">
+    <div class="grade" style="--linhas: {{ grade.linhas }}; --colunas: {{ grade.colunas|length }}">
+      <div class="grade-horas" aria-hidden="true">
+        <div class="grade-cabecalho"></div>
+        <div class="grade-corpo">
+          {% for rotulo, linha in grade.horas %}<span style="grid-row: {{ linha }}">{{ rotulo }}</span>{% endfor %}
+        </div>
+      </div>
+
+      {% for coluna in grade.colunas %}
+      <section class="grade-coluna" aria-labelledby="prof-{{ coluna.profissional.pk }}">
+        <header class="grade-cabecalho">
+          <h2 id="prof-{{ coluna.profissional.pk }}">{{ coluna.profissional.nome }}{% if not coluna.profissional.ativo %} <span class="etiqueta">inativo</span>{% endif %}</h2>
+          <p>
+            {% if coluna.expediente %}
+              {{ coluna.expediente.inicio|time:"H:i" }}–{{ coluna.expediente.fim|time:"H:i" }}
+            {% else %}Folga{% endif %}
+          </p>
+        </header>
+        <div class="grade-corpo">
+          {% for b in coluna.blocos %}
+            {% if b.tipo == "fora" %}
+              <div class="faixa-fora" style="grid-row: {{ b.linha_inicio }} / {{ b.linha_fim }}" aria-hidden="true">{% if b.rotulo %}<span>{{ b.rotulo }}</span>{% endif %}</div>
+            {% elif b.tipo == "bloqueio" %}
+              <div class="bloco bloqueio{% if b.curto %} curto{% endif %}" style="grid-row: {{ b.linha_inicio }} / {{ b.linha_fim }}"
+                   title="Bloqueado {{ b.objeto.inicio|date:'d/m H:i' }}–{{ b.objeto.fim|date:'d/m H:i' }}{% if b.objeto.motivo %}: {{ b.objeto.motivo }}{% endif %}">
+                <span class="bloco-hora">{{ b.inicio|time:"H:i" }}–{{ b.fim|time:"H:i" }}</span>
+                <span class="bloco-titulo">{{ b.rotulo }}</span>
+              </div>
+            {% else %}
+              {% with ag=b.objeto %}
+              <a class="bloco ag status-{{ ag.status }}{% if b.curto %} curto{% endif %}" href="{% url 'agendamento_equipe' ag.pk %}"
+                 style="grid-row: {{ b.linha_inicio }} / {{ b.linha_fim }}"
+                 title="{{ ag.inicio|time:'H:i' }}–{{ ag.fim|time:'H:i' }} · {{ ag.cliente.nome }} · {{ ag.servico.nome }} · {{ ag.get_status_display }}">
+                <span class="bloco-hora">{{ ag.inicio|time:"H:i" }}–{{ ag.fim|time:"H:i" }}{% if ag.status != "confirmado" %} · {{ ag.get_status_display }}{% endif %}</span>
+                <span class="bloco-titulo">{{ ag.cliente.nome }}</span>
+                <span class="bloco-texto">{{ ag.servico.nome }}</span>
+              </a>
+              {% endwith %}
+            {% endif %}
+          {% endfor %}
+          {% if grade.agora_linha %}<div class="linha-agora" style="grid-row: {{ grade.agora_linha }}" aria-hidden="true"></div>{% endif %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% for coluna in grade.colunas %}{% if coluna.cancelados %}
+    <details class="cancelados">
+      <summary>{{ coluna.cancelados|length }} cancelado{{ coluna.cancelados|length|pluralize }} · {{ coluna.profissional.nome }}</summary>
+      <ul>
+        {% for ag in coluna.cancelados %}
+        <li><a href="{% url 'agendamento_equipe' ag.pk %}">{{ ag.inicio|time:"H:i" }} · {{ ag.cliente.nome }} · {{ ag.servico.nome }}</a></li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}{% endfor %}
+  {% endif %}
+{% endif %}
+{% endblock %}

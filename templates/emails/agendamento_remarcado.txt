@@ -1,0 +1,13 @@
+{% autoescape off %}Olá, {{ ag.cliente.nome }}.
+
+Seu agendamento em {{ estabelecimento }} mudou. O novo horário é:
+
+  Serviço: {{ ag.servico.nome }} ({{ ag.duracao_min }} min)
+  Profissional: {{ ag.profissional.nome }}
+  Quando: {{ ag.inicio|date:"l, d/m/Y" }} às {{ ag.inicio|time:"H:i" }}
+
+Se não puder comparecer, cancele até {{ prazo_cancelamento|date:"d/m \à\s H:i" }} pelo link:
+{{ link }}
+
+{{ estabelecimento }}
+{% endautoescape %}
