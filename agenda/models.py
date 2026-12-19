@@ -23,6 +23,8 @@ class Configuracao(models.Model):
     cancelamento_limite_horas = models.PositiveSmallIntegerField(
         "cliente cancela até (h antes)", default=2
     )
+    # Só no modo demonstração: quando os dados de exemplo foram recriados pela última vez.
+    demo_recriada_em = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "configuração"

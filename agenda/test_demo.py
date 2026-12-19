@@ -3,16 +3,16 @@
 import io
 from collections import defaultdict
 from datetime import datetime, timedelta
-from datetime import timezone as fuso
 from decimal import Decimal
 
 import pytest
+from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.urls import reverse
 from django.utils import timezone
 
-from agenda.demo import EMAIL_DONO, EMAIL_FUNCIONARIO, SENHA_DEMO, popular, proximo_reset
-from agenda.models import Agendamento, Bloqueio, Expediente, Profissional, Servico
+from agenda.demo import EMAIL_DONO, EMAIL_FUNCIONARIO, SENHA_DEMO, popular, proximo_reset, recriar_se_vencida
+from agenda.models import Agendamento, Bloqueio, Configuracao, Expediente, Profissional, Servico
 from agenda.relatorio import Mes, gerar
 from contas.models import Usuario
 
@@ -139,21 +139,62 @@ def test_sem_demo_nao_mostra_os_logins(client, settings):
 
 def test_aviso_de_reset_no_topo(demo, client):
     html = client.get(reverse("inicio")).content.decode()
-    hora = timezone.localtime(proximo_reset()).strftime("%H:%M")
-    assert f"voltam ao estado inicial às {hora}" in html
+    proxima = timezone.localtime(proximo_reset())
+    assert f"a partir de {proxima:%d/%m} às {proxima:%H:%M}" in html
 
 
-@pytest.mark.parametrize(
-    "agora_utc, esperado_utc",
-    [
-        (datetime(2026, 12, 16, 10, 30, tzinfo=fuso.utc), datetime(2026, 12, 16, 12, 0, tzinfo=fuso.utc)),
-        (datetime(2026, 12, 16, 23, 10, tzinfo=fuso.utc), datetime(2026, 12, 17, 0, 0, tzinfo=fuso.utc)),
-        (datetime(2026, 12, 16, 6, 0, tzinfo=fuso.utc), datetime(2026, 12, 16, 12, 0, tzinfo=fuso.utc)),
-    ],
-)
-def test_proximo_reset(settings, agora_utc, esperado_utc):
-    settings.DEMO_RESET_HORAS = 6
-    assert proximo_reset(agora_utc) == esperado_utc
+def _envelhecer(horas):
+    """Simula que a demonstração foi recriada `horas` atrás."""
+    Configuracao.objects.filter(pk=1).update(demo_recriada_em=timezone.now() - timedelta(hours=horas))
+    cache.clear()
+
+
+def test_dentro_do_prazo_nao_recria(demo):
+    _envelhecer(5)
+    Servico.objects.create(nome="Criado por visitante", duracao_min=10, preco=1)
+    assert recriar_se_vencida() is False
+    assert Servico.objects.filter(nome="Criado por visitante").exists()
+
+
+def test_depois_do_prazo_a_primeira_visita_recria(demo, client):
+    client.force_login(Usuario.objects.get(email=EMAIL_DONO))
+    Servico.objects.create(nome="Criado por visitante", duracao_min=10, preco=1)
+    _envelhecer(7)
+
+    resposta = client.get(reverse("painel"))
+    assert resposta.status_code == 302 and resposta.url.startswith(reverse("login"))  # sessão antiga apagada
+    assert not Servico.objects.filter(nome="Criado por visitante").exists()
+    recriada = Configuracao.carregar().demo_recriada_em
+    assert timezone.now() - recriada < timedelta(minutes=1)
+
+    # Visitas seguintes não recriam de novo.
+    client.post(reverse("login"), {"username": EMAIL_DONO, "password": SENHA_DEMO})
+    assert client.get(reverse("painel")).status_code == 200
+    assert Configuracao.carregar().demo_recriada_em == recriada
+
+
+def test_login_depois_do_prazo_entra_nos_dados_novos(demo, client):
+    _envelhecer(7)
+    resposta = client.post(reverse("login"), {"username": EMAIL_FUNCIONARIO, "password": SENHA_DEMO})
+    assert resposta.status_code == 302 and resposta.url == reverse("painel")
+
+
+def test_health_check_nao_recria(demo, client):
+    Servico.objects.create(nome="Criado por visitante", duracao_min=10, preco=1)
+    _envelhecer(7)
+    assert client.get("/saude/").status_code == 200
+    assert Servico.objects.filter(nome="Criado por visitante").exists()
+
+
+def test_fora_da_demo_nunca_recria(client, settings, corte_avulso):
+    settings.DEMO_MODE = False
+    client.get(reverse("inicio"))
+    assert Servico.objects.filter(pk=corte_avulso.pk).exists()
+
+
+@pytest.fixture
+def corte_avulso(db):
+    return Servico.objects.create(nome="Corte", duracao_min=30, preco=45)
 
 
 @pytest.mark.parametrize("rota", ["password_reset", "password_change"])

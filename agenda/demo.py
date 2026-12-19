@@ -2,8 +2,10 @@
 Modo demonstração do portfólio (DEMO_MODE=1).
 
 - `popular()` apaga tudo e recria uma barbearia fictícia com ~3 meses de histórico,
-  o dia de hoje em andamento e as próximas duas semanas agendadas. Roda pelo comando
-  `seed_demo`, que o cron do provedor chama a cada DEMO_RESET_HORAS horas.
+  o dia de hoje em andamento e as próximas duas semanas agendadas (comando `seed_demo`).
+- Reset automático sem cron: a primeira visita depois de DEMO_RESET_HORAS horas da última
+  recriação recria os dados (`recriar_se_vencida`, chamada pelo DemoMiddleware). Funciona no
+  plano gratuito do Render, em que o site dorme e não há cron; com cron, ele só adianta o reset.
 - `DemoMiddleware` bloqueia troca e recuperação de senha na demonstração.
 - Os logins de demonstração não podem ter e-mail trocado nem ser desativados
   (ver ProfissionalForm), para o próximo visitante sempre conseguir entrar.
@@ -13,12 +15,12 @@ Nomes, telefones e e-mails são inventados; os e-mails usam o domínio reservado
 
 import random
 from datetime import date, datetime, time, timedelta
-from datetime import timezone as fuso
 from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.contrib.sessions.models import Session
+from django.core.cache import cache
 from django.db import transaction
 from django.shortcuts import render
 from django.utils import timezone
@@ -70,12 +72,33 @@ def e_conta_demo(usuario):
     return bool(usuario) and usuario.email in EMAILS_DEMO
 
 
-def proximo_reset(agora=None):
-    """Próxima hora cheia UTC múltipla de DEMO_RESET_HORAS (o horário do cron)."""
-    agora = (agora or timezone.now()).astimezone(fuso.utc)
-    horas = max(1, settings.DEMO_RESET_HORAS)
-    ultima = agora.replace(hour=(agora.hour // horas) * horas, minute=0, second=0, microsecond=0)
-    return ultima + timedelta(hours=horas)
+CHAVE_CACHE = "demo:proxima_recriacao"
+NAO_RECRIA_EM = {"/saude/"}  # o health check precisa responder rápido
+
+
+def proximo_reset(config=None):
+    """A partir de quando a próxima visita recria os dados (None se nunca foram criados)."""
+    config = config or Configuracao.carregar()
+    if config.demo_recriada_em is None:
+        return None
+    return config.demo_recriada_em + timedelta(hours=max(1, settings.DEMO_RESET_HORAS))
+
+
+def recriar_se_vencida(agora=None):
+    """Recria a demonstração se já passou do prazo. Devolve True se recriou."""
+    agora = agora or timezone.now()
+    proxima = cache.get(CHAVE_CACHE)
+    if proxima is not None and agora < proxima:
+        return False  # caminho comum: nenhuma consulta ao banco
+    with transaction.atomic():
+        # A trava garante uma única recriação mesmo com várias visitas chegando juntas.
+        config = Configuracao.objects.select_for_update().filter(pk=1).first() or Configuracao.carregar()
+        proxima = proximo_reset(config)
+        if proxima is not None and agora < proxima:
+            cache.set(CHAVE_CACHE, proxima, timeout=None)
+            return False
+        popular()
+    return True
 
 
 # Bloqueadas na demonstração: o visitante não troca nem recupera a senha das contas públicas.
@@ -90,6 +113,10 @@ class DemoMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # Antes de qualquer view tocar na sessão ou no usuário: depois da recriação,
+        # quem estava logado volta à tela de login com os dados novos.
+        if settings.DEMO_MODE and request.path not in NAO_RECRIA_EM:
+            recriar_se_vencida()
         return self.get_response(request)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
@@ -146,7 +173,9 @@ def popular(semente=2026, agora=None):
     config.nome = NOME_ESTABELECIMENTO
     config.intervalo_grade_min, config.antecedencia_min_horas = 15, 1
     config.janela_max_dias, config.cancelamento_limite_horas = 30, 2
+    config.demo_recriada_em = timezone.now()  # hora real, mesmo quando `agora` é simulado (testes)
     config.save()
+    cache.set(CHAVE_CACHE, proximo_reset(config), timeout=None)
 
     dono = Usuario.objects.create_user(email=EMAIL_DONO, password=SENHA_DEMO, first_name="Marcos", last_name="Vieira")
     dono.groups.add(Group.objects.get(name=GRUPO_DONO))

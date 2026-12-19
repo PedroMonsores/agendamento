@@ -16,5 +16,8 @@ def estabelecimento(request):
     if settings.DEMO_MODE:
         from .demo import proximo_reset
 
-        contexto["proximo_reset"] = proximo_reset()
+        try:
+            contexto["proximo_reset"] = proximo_reset()
+        except DatabaseError:
+            contexto["proximo_reset"] = None
     return contexto

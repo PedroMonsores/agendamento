@@ -47,7 +47,7 @@ if RENDER_EXTERNAL_HOSTNAME:
 
 # Modo demonstração (portfólio): dados de exemplo, reset periódico, e-mails não saem.
 DEMO_MODE = env_bool("DEMO_MODE", False)
-# De quantas em quantas horas o cron roda `seed_demo` (horas cheias UTC múltiplas deste valor).
+# Horas até a demonstração ser recriada na primeira visita seguinte (agenda/demo.py).
 DEMO_RESET_HORAS = int(os.environ.get("DEMO_RESET_HORAS", "6"))
 
 # Quantos proxies reversos do provedor ficam na frente do Django (0 = acesso direto).

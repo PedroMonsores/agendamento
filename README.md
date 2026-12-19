@@ -77,20 +77,21 @@ Com `DEMO_MODE=1`:
 
 - **Logins de um clique** na tela de entrada: `dono@demo.com` e `funcionario@demo.com`, senha `demo1234`.
 - **Dados de exemplo** (`agenda/demo.py`, comando `seed_demo`): a “Barbearia Navalha” com 3 profissionais, 8 serviços, 160 clientes fictícios, três meses de histórico, o dia de hoje em andamento e duas semanas agendadas. O corte subiu de R$ 40 para R$ 45 neste mês, para mostrar o preço congelado nos meses anteriores.
-- **Reset automático**: o cron roda `seed_demo` a cada `DEMO_RESET_HORAS` horas (horas cheias UTC múltiplas do valor); a faixa no topo mostra o horário do próximo.
+- **Reset automático, sem cron**: a primeira visita depois de `DEMO_RESET_HORAS` horas da última recriação recria os dados (uma só vez, mesmo com visitas simultâneas). A faixa no topo mostra a partir de quando. Quem estava logado volta à tela de login.
 - **Proteções**: troca e recuperação de senha desligadas; o login de demonstração não pode ter o e-mail trocado nem o profissional desativado; nenhum e-mail sai de verdade.
 
-## Deploy (Render)
+## Deploy (Render, plano gratuito)
 
-O `render.yaml` descreve tudo: site (gunicorn + WhiteNoise), PostgreSQL gerenciado e o cron de reset. No Render: **New → Blueprint** e aponte para o repositório. O domínio `.onrender.com` entra sozinho em `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS`.
+O `render.yaml` descreve o site (gunicorn + WhiteNoise) e o PostgreSQL, ambos no plano gratuito. No Render: **New → Blueprint** e aponte para o repositório. O domínio `.onrender.com` entra sozinho em `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS`.
 
-- Cada deploy aplica as migrations, inclusive a exclusion constraint do PostgreSQL (`agenda/0004`, precisa da extensão `btree_gist`), e recria a demonstração.
-- Health check em `/saude/` (consulta o banco).
-- Para um sistema de verdade, sem demonstração: `DEMO_MODE=0`, apague o cron do blueprint, defina `RESEND_API_KEY` e `DEFAULT_FROM_EMAIL` com o domínio verificado no Resend, e crie o dono com `createsuperuser`.
+- O build instala, coleta os estáticos, aplica as migrations (inclusive a exclusion constraint do PostgreSQL, `agenda/0004`, que precisa da extensão `btree_gist`) e recria a demonstração.
+- Health check em `/saude/` (consulta o banco; nunca dispara o reset da demonstração).
+- **Limites do plano gratuito** (confira as regras atuais no Render): o site dorme sem visitas e a primeira visita depois disso leva uns 30 s; o PostgreSQL gratuito expira depois de um prazo se não virar pago. Para a demo não dormir, troque `plan: free` por um plano pago no serviço web; para o banco não expirar, no banco.
+- Para um sistema de verdade, sem demonstração: `DEMO_MODE=0`, tire o `seed_demo` do build, defina `RESEND_API_KEY` e `DEFAULT_FROM_EMAIL` com o domínio verificado no Resend, e crie o dono com `createsuperuser`.
 - `PROXIES_CONFIAVEIS=1` faz os limites de tentativas usarem o IP real atrás do proxy do Render. Se os limites parecerem valer para todos os visitantes juntos, é este valor que precisa de ajuste.
 - `python manage.py check --deploy` com as variáveis de produção mostra só dois avisos de HSTS (subdomínios e pré-carga), que dependem do domínio final.
 
-Outros provedores (Railway, Fly.io) usam os mesmos comandos: build `pip install -r requirements.txt && python manage.py collectstatic --no-input`, antes de subir `python manage.py migrate --no-input`, início `gunicorn config.wsgi:application`, e um agendador chamando `python manage.py seed_demo`.
+Outros provedores (Railway, Fly.io) usam os mesmos comandos: build `pip install -r requirements.txt && python manage.py collectstatic --no-input`, antes de subir `python manage.py migrate --no-input`, início `gunicorn config.wsgi:application`.
 
 ## Testes
 

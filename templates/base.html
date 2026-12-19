@@ -10,7 +10,7 @@
 <body>
   {% if demo_mode %}
     <div class="aviso-demo">
-      Ambiente de demonstração: mexa à vontade, os dados voltam ao estado inicial às {{ proximo_reset|time:"H:i" }}.
+      Ambiente de demonstração: mexa à vontade{% if proximo_reset %}, os dados voltam ao estado inicial a partir de {{ proximo_reset|date:"d/m" }} às {{ proximo_reset|time:"H:i" }}{% endif %}.
       Nenhum e-mail é enviado de verdade.
       {% if not user.is_authenticated %}<a href="{% url 'login' %}">Entrar como dono ou funcionário</a>{% endif %}
     </div>
