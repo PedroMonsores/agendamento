@@ -134,3 +134,36 @@ class ConfiguracaoForm(forms.ModelForm):
             "janela_max_dias": "Até quantos dias à frente o cliente pode marcar.",
             "cancelamento_limite_horas": "Depois disso, só o estabelecimento cancela.",
         }
+
+
+class DadosClienteForm(forms.Form):
+    """Dados do cliente na página pública: só o necessário para o atendimento (LGPD)."""
+
+    nome = forms.CharField(label="Seu nome", max_length=120, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    telefone = forms.CharField(
+        label="Telefone (com DDD)",
+        max_length=20,
+        widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "inputmode": "tel", "placeholder": "(21) 99999-0000"}),
+    )
+    email = forms.EmailField(
+        label="E-mail",
+        help_text="A confirmação e o link para cancelar chegam aqui.",
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+    )
+
+    def clean_nome(self):
+        nome = " ".join(self.cleaned_data["nome"].split())
+        if len(nome) < 2:
+            raise forms.ValidationError("Informe seu nome.")
+        return nome
+
+    def clean_telefone(self):
+        digitos = "".join(c for c in self.cleaned_data["telefone"] if c.isdigit())
+        if digitos.startswith("55") and len(digitos) in (12, 13):
+            digitos = digitos[2:]
+        if len(digitos) not in (10, 11):
+            raise forms.ValidationError("Informe o telefone com DDD, por exemplo (21) 99999-0000.")
+        return digitos
+
+    def clean_email(self):
+        return normalizar_email(self.cleaned_data["email"])

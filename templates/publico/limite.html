@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block titulo %}Muitas tentativas · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="publico">
+  <h1>Muitas tentativas</h1>
+  <p>Recebemos muitos agendamentos deste endereço na última hora. Tente de novo mais tarde ou fale com o estabelecimento.</p>
+  <p><a href="{% url 'inicio' %}">Voltar ao início</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block titulo %}Horário · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="publico">
+  {% include "publico/_passos.html" %}
+  <h1>Escolha o horário</h1>
+  {% include "publico/_resumo.html" with mostrar_profissional=True %}
+
+  {% if tem_horario %}
+  <nav class="dias" aria-label="Dias">
+    {% for d, livre, url in dias %}
+      {% if livre %}
+        <a href="{{ url }}" class="dia" {% if d == dia %}aria-current="date"{% endif %}>
+          <span class="dia-semana">{{ d|date:"D" }}</span><span class="dia-numero">{{ d|date:"d/m" }}</span>
+        </a>
+      {% else %}
+        <span class="dia indisponivel" title="Sem horários livres">
+          <span class="dia-semana">{{ d|date:"D" }}</span><span class="dia-numero">{{ d|date:"d/m" }}</span>
+        </span>
+      {% endif %}
+    {% endfor %}
+  </nav>
+
+  <h2 class="titulo-dia">{{ dia|date:"l, d \d\e F"|lower }}</h2>
+  {% if periodos %}
+    {% for nome, horarios in periodos.items %}
+    <section class="periodo" aria-labelledby="periodo-{{ forloop.counter }}">
+      <h3 id="periodo-{{ forloop.counter }}">{{ nome }}</h3>
+      <div class="horarios">
+        {% for h in horarios %}
+          <a class="horario" href="{{ url_confirmar }}?inicio={{ h|date:'Y-m-d\TH:i' }}">{{ h|time:"H:i" }}</a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  {% else %}
+    <p class="sutil">Nenhum horário livre neste dia. Escolha outro dia acima.</p>
+  {% endif %}
+  {% else %}
+  <div class="cartao vazio">
+    <p>Não há horários livres nos próximos dias{% if profissional %} com {{ profissional.nome }}{% endif %}.</p>
+    {% if profissional %}<a href="{% url 'agendar_profissional' servico.pk %}">Ver outros profissionais</a>{% endif %}
+  </div>
+  {% endif %}
+
+  <p><a href="{% url 'agendar_profissional' servico.pk %}">← Trocar profissional</a></p>
+</div>
+{% endblock %}

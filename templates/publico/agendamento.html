@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load agenda_extras %}
+
+{% block titulo %}Seu agendamento · {{ nome_estabelecimento }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block conteudo %}
+<div class="publico">
+  {% if ag.status == "cancelado" %}
+    <h1>Agendamento cancelado</h1>
+  {% else %}
+    {% include "publico/_passos.html" %}
+    {% if ag.ativo %}
+    <h1 class="sucesso">Agendamento confirmado</h1>
+    {% else %}
+    <h1>Seu agendamento</h1>
+    {% endif %}
+  {% endif %}
+
+  <dl class="resumo">
+    <div><dt>Serviço</dt><dd>{{ ag.servico.nome }} · {{ ag.duracao_min }} min · R$ {{ ag.preco }}</dd></div>
+    <div><dt>Profissional</dt><dd>{{ ag.profissional.nome }}</dd></div>
+    <div><dt>Quando</dt><dd>{{ ag.inicio|date:"l, d/m/Y" }} às {{ ag.inicio|time:"H:i" }}</dd></div>
+    <div><dt>Em nome de</dt><dd>{{ ag.cliente.nome }} · {{ ag.cliente.telefone|telefone }}</dd></div>
+    <div><dt>Situação</dt><dd>{{ ag.get_status_display }}</dd></div>
+  </dl>
+
+  {% if ag.ativo and ag.status != "concluido" %}
+    {% if demo_mode %}
+      <p class="sutil">Na demonstração nenhum e-mail é enviado: esta tela faz o papel da confirmação.</p>
+    {% else %}
+      <p class="sutil">Enviamos a confirmação para <strong>{{ ag.cliente.email }}</strong>, com o link desta página.</p>
+    {% endif %}
+  {% endif %}
+
+  {% if pode_cancelar %}
+    <form method="post" action="{% url 'agendamento_cancelar' ag.token_cancelamento %}" class="bloco-extra">
+      {% csrf_token %}
+      <span class="sutil">Não vai poder ir? Cancele até {{ prazo_cancelamento|date:"d/m \à\s H:i" }}.</span>
+      <button type="submit" class="botao secundario">Cancelar agendamento</button>
+    </form>
+  {% elif ag.ativo and ag.status != "concluido" %}
+    <p class="sutil">O prazo para cancelar por aqui terminou. Para mudar, fale com o estabelecimento.</p>
+  {% endif %}
+
+  <p><a href="{% url 'inicio' %}">Fazer outro agendamento</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+<dl class="resumo">
+  {% if servico %}<div><dt>Serviço</dt><dd>{{ servico.nome }} · {{ servico.duracao_min }} min · R$ {{ servico.preco }}</dd></div>{% endif %}
+  {% if mostrar_profissional %}<div><dt>Profissional</dt><dd>{% if profissional %}{{ profissional.nome }}{% else %}Qualquer profissional{% endif %}</dd></div>{% endif %}
+  {% if inicio %}<div><dt>Quando</dt><dd>{{ inicio|date:"l, d/m/Y" }} às {{ inicio|time:"H:i" }}</dd></div>{% endif %}
+</dl>

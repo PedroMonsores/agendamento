@@ -1,0 +1,12 @@
+{% autoescape off %}Olá, {{ ag.cliente.nome }}.
+
+Seu agendamento em {{ estabelecimento }} foi cancelado:
+
+  Serviço: {{ ag.servico.nome }}
+  Profissional: {{ ag.profissional.nome }}
+  Quando: {{ ag.inicio|date:"l, d/m/Y" }} às {{ ag.inicio|time:"H:i" }}
+
+Se quiser marcar outro horário, é só voltar à página de agendamento.
+
+{{ estabelecimento }}
+{% endautoescape %}

@@ -42,6 +42,13 @@ CSRF_TRUSTED_ORIGINS = env_lista("CSRF_TRUSTED_ORIGINS")
 # Modo demonstração (portfólio): dados de exemplo, reset periódico, e-mails não saem.
 DEMO_MODE = env_bool("DEMO_MODE", False)
 
+# Quantos proxies reversos do provedor ficam na frente do Django (0 = acesso direto).
+# Define qual entrada do X-Forwarded-For é o IP real do cliente.
+PROXIES_CONFIAVEIS = int(os.environ.get("PROXIES_CONFIAVEIS", "0"))
+
+# Limite de agendamentos enviados pela página pública, por IP, a cada hora.
+LIMITE_AGENDAMENTOS_POR_HORA = int(os.environ.get("LIMITE_AGENDAMENTOS_POR_HORA", "10"))
+
 
 # Aplicações
 

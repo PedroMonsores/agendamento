@@ -1,0 +1,7 @@
+<ol class="passos" aria-label="Etapas do agendamento">
+  <li {% if passo == 1 %}aria-current="step"{% elif passo > 1 %}class="feito"{% endif %}>Serviço</li>
+  <li {% if passo == 2 %}aria-current="step"{% elif passo > 2 %}class="feito"{% endif %}>Profissional</li>
+  <li {% if passo == 3 %}aria-current="step"{% elif passo > 3 %}class="feito"{% endif %}>Horário</li>
+  <li {% if passo == 4 %}aria-current="step"{% elif passo > 4 %}class="feito"{% endif %}>Seus dados</li>
+  <li {% if passo == 5 %}aria-current="step"{% endif %}>Confirmação</li>
+</ol>

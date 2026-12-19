@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{{ nome_estabelecimento }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head_extra %}{% endblock %}
 </head>
 <body>
   {% if demo_mode %}
@@ -12,7 +13,7 @@
   {% endif %}
 
   <header class="topo">
-    <a class="marca" href="{% url 'inicio' %}">{{ nome_estabelecimento }}</a>
+    <a class="marca" href="{% if user.is_authenticated and user.papel %}{% url 'painel' %}{% else %}{% url 'inicio' %}{% endif %}">{{ nome_estabelecimento }}</a>
     {% if user.is_authenticated and user.papel %}
       {% with rota=request.resolver_match.url_name %}
       <nav class="menu" aria-label="Principal">
@@ -45,5 +46,14 @@
     {% endif %}
     {% block conteudo %}{% endblock %}
   </main>
+
+  <footer class="rodape">
+    <a href="{% url 'privacidade' %}">Política de privacidade</a>
+    {% if user.is_authenticated and user.papel %}
+      <a href="{% url 'inicio' %}">Página de agendamento</a>
+    {% elif not user.is_authenticated %}
+      <a href="{% url 'login' %}">Área da equipe</a>
+    {% endif %}
+  </footer>
 </body>
 </html>

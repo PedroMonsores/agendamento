@@ -1,0 +1,1 @@
+{% autoescape off %}Agendamento confirmado: {{ ag.servico.nome }} em {{ ag.inicio|date:"d/m" }} às {{ ag.inicio|time:"H:i" }}{% endautoescape %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block titulo %}Política de privacidade · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<article class="publico texto">
+  <h1>Política de privacidade</h1>
+  <p>Esta página explica como {{ nome_estabelecimento }} trata os dados de quem agenda pelo site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+
+  <h2>Quais dados coletamos</h2>
+  <p>Só nome, telefone e e-mail, informados por você ao agendar, e os dados do próprio agendamento (serviço, profissional, data e horário). Não pedimos documentos, dados de saúde ou senha, e você não precisa criar conta.</p>
+
+  <h2>Para que usamos</h2>
+  <ul>
+    <li>Registrar e confirmar o seu horário.</li>
+    <li>Enviar a confirmação e o link para cancelar.</li>
+    <li>Falar com você se houver mudança no atendimento.</li>
+  </ul>
+  <p>A base legal é a execução do serviço que você solicitou. Não vendemos nem compartilhamos seus dados para publicidade.</p>
+
+  <h2>Quem tem acesso</h2>
+  <p>A equipe do estabelecimento, apenas para organizar a agenda. O envio de e-mails usa um provedor contratado para esse fim.</p>
+
+  <h2>Seus direitos</h2>
+  <p>Você pode pedir a confirmação, a correção ou a exclusão dos seus dados falando diretamente com o estabelecimento.</p>
+</article>
+{% endblock %}

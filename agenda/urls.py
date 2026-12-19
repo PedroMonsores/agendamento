@@ -1,9 +1,19 @@
 from django.urls import path
 
-from . import views
+from . import publico, views
 
 urlpatterns = [
-    path("", views.inicio, name="inicio"),
+    # Página pública de agendamento (sem login)
+    path("", publico.inicio, name="inicio"),
+    path("agendar/<int:servico_id>/", publico.escolher_profissional, name="agendar_profissional"),
+    path("agendar/<int:servico_id>/qualquer/", publico.escolher_horario, name="agendar_horario_qualquer"),
+    path("agendar/<int:servico_id>/qualquer/confirmar/", publico.confirmar, name="agendar_confirmar_qualquer"),
+    path("agendar/<int:servico_id>/<int:prof_id>/", publico.escolher_horario, name="agendar_horario"),
+    path("agendar/<int:servico_id>/<int:prof_id>/confirmar/", publico.confirmar, name="agendar_confirmar"),
+    path("agendamento/<uuid:token>/", publico.agendamento_detalhe, name="agendamento_detalhe"),
+    path("agendamento/<uuid:token>/cancelar/", publico.agendamento_cancelar, name="agendamento_cancelar"),
+    path("privacidade/", publico.privacidade, name="privacidade"),
+    # Equipe
     path("painel/", views.painel, name="painel"),
     # Gestão (somente Dono)
     path("gestao/servicos/", views.servicos, name="servicos"),

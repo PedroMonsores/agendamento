@@ -11,13 +11,6 @@ from .forms import ConfiguracaoForm, ExpedienteFormSet, ProfissionalForm, Servic
 from .models import Configuracao, DiaSemana, Profissional, Servico
 
 
-def inicio(request):
-    # Fase 3 troca isto pela página pública de agendamento.
-    if request.user.is_authenticated:
-        return redirect("painel")
-    return redirect("login")
-
-
 @equipe_obrigatoria
 def painel(request):
     """Painel provisório. O painel do dia completo chega na fase 4."""

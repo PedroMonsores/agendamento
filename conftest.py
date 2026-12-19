@@ -26,3 +26,13 @@ def funcionario(db):
 @pytest.fixture
 def sem_papel(db):
     return _criar_usuario("sem-papel@exemplo.com")
+
+
+@pytest.fixture(autouse=True)
+def _cache_limpo():
+    # O limite de tentativas usa o cache; cada teste começa do zero.
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()

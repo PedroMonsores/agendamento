@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block titulo %}Profissional · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="publico">
+  {% include "publico/_passos.html" %}
+  <h1>Com quem?</h1>
+  {% include "publico/_resumo.html" %}
+
+  <ul class="lista-opcoes">
+    {% if profissionais|length > 1 %}
+    <li>
+      <a class="opcao" href="{% url 'agendar_horario_qualquer' servico.pk %}">
+        <span class="opcao-titulo">Qualquer profissional</span>
+        <span class="opcao-texto">Mostra mais horários; atribuímos quem estiver livre.</span>
+      </a>
+    </li>
+    {% endif %}
+    {% for prof in profissionais %}
+    <li>
+      <a class="opcao" href="{% url 'agendar_horario' servico.pk prof.pk %}">
+        <span class="opcao-titulo">{{ prof.nome }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <p><a href="{% url 'inicio' %}">← Trocar serviço</a></p>
+</div>
+{% endblock %}

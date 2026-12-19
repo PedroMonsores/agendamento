@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block titulo %}Agendar horário · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="publico">
+  {% include "publico/_passos.html" %}
+  <h1>Agende seu horário</h1>
+  <p class="sutil">Escolha o serviço. Não precisa criar conta.</p>
+
+  {% if servicos %}
+  <ul class="lista-opcoes">
+    {% for servico in servicos %}
+    <li>
+      <a class="opcao" href="{% url 'agendar_profissional' servico.pk %}">
+        <span class="opcao-titulo">{{ servico.nome }}</span>
+        {% if servico.descricao %}<span class="opcao-texto">{{ servico.descricao }}</span>{% endif %}
+        <span class="opcao-meta">{{ servico.duracao_min }} min · <strong>R$ {{ servico.preco }}</strong></span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="cartao vazio">
+    <p>Nenhum serviço disponível para agendamento no momento.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

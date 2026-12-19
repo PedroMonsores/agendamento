@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block titulo %}Seus dados · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="publico">
+  {% include "publico/_passos.html" %}
+  <h1>Confirme seus dados</h1>
+  {% include "publico/_resumo.html" with mostrar_profissional=True %}
+
+  <form method="post" class="cartao formulario" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="inicio" value="{{ inicio_valor }}">
+    {{ form }}
+    <p class="aviso-privacidade">
+      Usamos seus dados só para este atendimento: confirmar, lembrar e, se preciso, falar com você.
+      Veja a <a href="{% url 'privacidade' %}">política de privacidade</a>.
+    </p>
+    <button type="submit" class="botao">Confirmar agendamento</button>
+  </form>
+
+  <p><a href="{{ voltar }}">← Trocar horário</a></p>
+</div>
+{% endblock %}
