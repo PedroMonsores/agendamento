@@ -39,7 +39,7 @@
     <div><dt>Concluídos</dt><dd>{{ resumo.concluidos }}</dd></div>
     <div><dt>Faltas</dt><dd>{{ resumo.faltas }}</dd></div>
     <div><dt>Cancelados</dt><dd>{{ resumo.cancelados }}</dd></div>
-    <div><dt>Previsto</dt><dd>R$ {{ resumo.previsto }}</dd></div>
+    <div><dt>Previsto</dt><dd>{{ resumo.previsto|moeda }}</dd></div>
   </dl>
 
   {% if not grade.colunas %}

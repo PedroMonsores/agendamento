@@ -1,0 +1,42 @@
+{% load agenda_extras %}
+<section class="cartao sem-padding bloco-relatorio" aria-labelledby="tab-{{ coluna|slugify }}">
+  <h2 id="tab-{{ coluna|slugify }}" class="titulo-tabela">{{ titulo }}</h2>
+  {% if linhas %}
+  <div class="tabela-rolagem">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>{{ coluna }}</th><th class="num">Concluídos</th><th class="num">Faturamento</th>
+        <th>Participação</th><th class="num">Ticket médio</th><th class="num">Faltas</th><th class="num">Cancelados</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in linhas %}
+      <tr>
+        <th scope="row">{{ l.nome }}</th>
+        <td class="num">{{ l.concluidos }}</td>
+        <td class="num">{{ l.faturamento|moeda }}</td>
+        <td><span class="participacao"><span class="trilho"><span class="barra" style="width: {{ l.participacao|porcento }}"></span></span>{{ l.participacao|porcento }}</span></td>
+        <td class="num">{% if l.ticket_medio %}{{ l.ticket_medio|moeda }}{% else %}—{% endif %}</td>
+        <td class="num">{{ l.faltas }}</td>
+        <td class="num">{{ l.cancelados }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Total</th>
+        <td class="num">{{ total.concluidos }}</td>
+        <td class="num">{{ total.faturamento|moeda }}</td>
+        <td></td>
+        <td class="num">{% if total.ticket_medio %}{{ total.ticket_medio|moeda }}{% else %}—{% endif %}</td>
+        <td class="num">{{ total.faltas }}</td>
+        <td class="num">{{ total.cancelados }}</td>
+      </tr>
+    </tfoot>
+  </table>
+  </div>
+  {% else %}
+  <p class="sutil vazio-tabela">Nenhum agendamento neste mês.</p>
+  {% endif %}
+</section>

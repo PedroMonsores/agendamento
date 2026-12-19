@@ -12,7 +12,7 @@ Stack: Django 6.1, PostgreSQL em produção (SQLite no desenvolvimento local), e
 | 2 · Cadastros | Serviços, profissionais com convite de acesso, expediente, configuração | Concluída |
 | 3 · Disponibilidade e agendamento público | Cálculo de horários livres, página do cliente, trava de conflito no banco | Concluída |
 | 4 · Painel do dia e bloqueios | Agenda por profissional, status, agendamento manual, remarcação, bloqueios | Concluída |
-| 5 · Relatório mensal | Atendimentos e faturamento | A fazer |
+| 5 · Relatório mensal | Atendimentos e faturamento por profissional e serviço, gráfico, CSV | Concluída |
 | 6 · Demo e deploy | Dados de exemplo, reset, login demo, HTTPS | A fazer |
 
 ## Rodar localmente
@@ -55,6 +55,15 @@ A página inicial é pública: serviço → profissional (ou “qualquer profiss
 - **Agendamento manual e remarcação** (dono): aceitam encaixe em qualquer minuto e fora do expediente (com aviso), mas nunca sobrepõem outro agendamento ou bloqueio.
 - **Bloqueios**: por horário, dia inteiro ou vários dias. Se houver agendamento no período, o bloqueio não é salvo e a tela lista os afetados para remarcar ou cancelar.
 - **Permissões** (`agenda/acesso.py`): toda consulta do painel passa por um filtro por papel; um funcionário que abre a URL de um agendamento ou bloqueio de outro profissional recebe 404.
+
+## Relatório mensal
+
+`/relatorio/?mes=AAAA-MM` (`agenda/relatorio.py`):
+
+- **Faturamento** = soma dos preços dos atendimentos concluídos no mês, pelo preço congelado no agendamento; faltas e cancelamentos aparecem contados, sem valor. O mês é o do início do atendimento, no fuso do estabelecimento.
+- Indicadores (faturamento, concluídos, ticket médio, faltas, cancelados), comparação com o mês anterior (no mês em andamento, com os mesmos dias do mês anterior), aviso de atendimentos que passaram sem baixa, gráfico de faturamento por dia e tabelas por profissional e por serviço.
+- O dono vê o estabelecimento inteiro e exporta o CSV do mês (um agendamento por linha, separado por ponto e vírgula, abre direto no Excel; sem telefone nem e-mail do cliente). O funcionário vê só o próprio relatório.
+- O gráfico é SVG gerado no servidor, sem biblioteca de JavaScript; os mesmos valores estão numa tabela logo abaixo.
 
 ## Testes
 

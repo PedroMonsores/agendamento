@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import publico, views, views_painel
+from . import publico, views, views_painel, views_relatorio
 
 urlpatterns = [
     # Página pública de agendamento (sem login)
@@ -22,6 +22,8 @@ urlpatterns = [
     path("painel/bloqueios/", views_painel.bloqueios, name="bloqueios"),
     path("painel/bloqueios/novo/", views_painel.bloqueio_novo, name="bloqueio_novo"),
     path("painel/bloqueios/<int:pk>/excluir/", views_painel.bloqueio_excluir, name="bloqueio_excluir"),
+    path("relatorio/", views_relatorio.relatorio, name="relatorio"),
+    path("relatorio/agendamentos.csv", views_relatorio.relatorio_csv, name="relatorio_csv"),
     # Gestão (somente Dono)
     path("gestao/servicos/", views.servicos, name="servicos"),
     path("gestao/servicos/novo/", views.servico_form, name="servico_novo"),

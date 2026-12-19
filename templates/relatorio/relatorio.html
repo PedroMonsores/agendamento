@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load agenda_extras %}
+
+{% block titulo %}Relatório · {{ mes.nome }} · {{ nome_estabelecimento }}{% endblock %}
+
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <div>
+    <h1 class="titulo-painel">Relatório de {{ mes.nome }}</h1>
+    <p class="sutil subtitulo">
+      {% if user.e_dono %}Estabelecimento inteiro{% else %}Somente os seus atendimentos{% endif %}
+    </p>
+  </div>
+  {% if user.e_dono and rel %}
+  <div class="acoes-cabecalho">
+    <a class="botao secundario-neutro" href="{% url 'relatorio_csv' %}?mes={{ mes.texto }}">Exportar CSV</a>
+  </div>
+  {% endif %}
+</div>
+
+<nav class="navegacao-dia" aria-label="Escolher mês">
+  <a href="?mes={{ anterior.texto }}" aria-label="Mês anterior ({{ anterior.nome }})">←</a>
+  {% if mes != atual %}<a href="?mes={{ atual.texto }}">Mês atual</a>{% else %}<span class="hoje">Mês atual</span>{% endif %}
+  <a href="?mes={{ seguinte.texto }}" aria-label="Mês seguinte ({{ seguinte.nome }})">→</a>
+  <form method="get" class="ir-para">
+    <label for="id_ir_mes" class="sr-only">Ir para o mês</label>
+    <input type="month" id="id_ir_mes" name="mes" value="{{ mes.texto }}">
+    <button type="submit" class="link">Ir</button>
+  </form>
+</nav>
+
+{% if sem_profissional %}
+  <div class="cartao vazio"><p>Seu login ainda não está ligado a um profissional, então não há relatório para mostrar.</p></div>
+{% else %}
+
+<section class="indicadores" aria-label="Resumo do mês">
+  <div class="indicador principal">
+    <span class="indicador-rotulo">Faturamento</span>
+    <span class="indicador-valor">{{ rel.total.faturamento|moeda }}</span>
+    {% if rel.variacao is not None %}
+      <span class="indicador-delta {% if rel.variacao > 0 %}sobe{% elif rel.variacao < 0 %}desce{% endif %}">
+        <span aria-hidden="true">{% if rel.variacao > 0 %}▲{% elif rel.variacao < 0 %}▼{% endif %}</span>
+        {{ rel.variacao|variacao }} vs {% if rel.comparacao_ate_dia %}1 a {{ rel.comparacao_ate_dia }} de {{ anterior.nome_curto }}{% else %}{{ anterior.nome_curto }}{% endif %} ({{ rel.faturamento_anterior|moeda }})
+      </span>
+    {% else %}
+      <span class="indicador-delta">Sem faturamento em {% if rel.comparacao_ate_dia %}1 a {{ rel.comparacao_ate_dia }} de {% endif %}{{ anterior.nome_curto }} para comparar</span>
+    {% endif %}
+  </div>
+  <div class="indicador">
+    <span class="indicador-rotulo">Atendimentos concluídos</span>
+    <span class="indicador-valor">{{ rel.total.concluidos }}</span>
+  </div>
+  <div class="indicador">
+    <span class="indicador-rotulo">Ticket médio</span>
+    <span class="indicador-valor">{% if rel.total.ticket_medio %}{{ rel.total.ticket_medio|moeda }}{% else %}—{% endif %}</span>
+  </div>
+  <div class="indicador">
+    <span class="indicador-rotulo">Faltas</span>
+    <span class="indicador-valor">{{ rel.total.faltas }}</span>
+    {% if rel.taxa_falta is not None %}<span class="indicador-delta">{{ rel.taxa_falta|porcento }} dos atendimentos</span>{% endif %}
+  </div>
+  <div class="indicador">
+    <span class="indicador-rotulo">Cancelados</span>
+    <span class="indicador-valor">{{ rel.total.cancelados }}</span>
+  </div>
+</section>
+
+{% if rel.sem_baixa or rel.a_realizar %}
+<ul class="avisos-relatorio">
+  {% if rel.sem_baixa %}
+    <li><strong>{{ rel.sem_baixa }} atendimento{{ rel.sem_baixa|pluralize }} já passou{{ rel.sem_baixa|pluralize:"ram" }} sem baixa</strong> (ainda pendente ou confirmado) e não entra{{ rel.sem_baixa|pluralize:"m" }} no faturamento. Marque como concluído ou falta no <a href="{% url 'painel' %}">painel</a>.</li>
+  {% endif %}
+  {% if rel.a_realizar %}
+    <li>{{ rel.a_realizar }} agendamento{{ rel.a_realizar|pluralize }} ainda por vir neste mês: {{ rel.a_realizar_valor|moeda }} previstos, que só entram quando concluídos.</li>
+  {% endif %}
+</ul>
+{% endif %}
+
+<section class="cartao grafico-cartao" aria-labelledby="titulo-grafico">
+  <h2 id="titulo-grafico">Faturamento por dia</h2>
+  <p class="sutil legenda-grafico">Atendimentos concluídos, pela data do atendimento.</p>
+  {% if grafico.vazio %}
+    <p class="grafico-vazio">Nenhum atendimento concluído em {{ mes.nome }}{% if mes_futuro %} (o mês ainda não começou){% endif %}.</p>
+  {% else %}
+  <div class="grafico-rolagem"><div class="grafico" data-grafico>
+    <svg viewBox="0 0 {{ grafico.largura }} {{ grafico.altura }}" role="img"
+         aria-label="Faturamento por dia em {{ mes.nome }}: total de {{ rel.total.faturamento|moeda }}. Os valores de cada dia estão na tabela abaixo do gráfico.">
+      <g class="grade-grafico">
+        {% for m in grafico.marcas %}
+          <line x1="{{ grafico.esq }}" x2="{{ grafico.grade_fim }}" y1="{{ m.y }}" y2="{{ m.y }}"></line>
+          <text x="{{ grafico.eixo_y_x }}" y="{{ m.y }}" class="eixo-y">{{ m.texto }}</text>
+        {% endfor %}
+      </g>
+      {% for c in grafico.colunas %}
+        {% if c.caminho %}<path d="{{ c.caminho }}" class="coluna"></path>{% endif %}
+        {% if c.destaque %}<text x="{{ c.centro }}" y="{{ c.rotulo_topo }}" class="rotulo-valor">{{ c.dia.faturamento|moeda }}</text>{% endif %}
+        {% if c.rotulo_x %}<text x="{{ c.centro }}" y="{{ grafico.rotulo_y }}" class="eixo-x">{{ c.dia.dia.day }}</text>{% endif %}
+        <rect class="alvo" x="{{ c.faixa_x }}" y="{{ grafico.topo }}" width="{{ c.faixa_l }}" height="{{ grafico.alvo_altura }}"
+              data-dica="{{ c.dia.dia|date:'D, d/m' }}|{% if c.dia.concluidos %}{{ c.dia.faturamento|moeda }} · {{ c.dia.concluidos }} atendimento{{ c.dia.concluidos|pluralize }}{% else %}Sem atendimentos concluídos{% endif %}"></rect>
+      {% endfor %}
+    </svg>
+    <div class="dica" role="presentation" hidden><strong></strong><span></span></div>
+  </div></div>
+  <details class="tabela-grafico">
+    <summary>Ver os valores por dia</summary>
+    <table class="tabela">
+      <thead><tr><th>Dia</th><th class="num">Concluídos</th><th class="num">Faturamento</th></tr></thead>
+      <tbody>
+        {% for d in rel.por_dia %}{% if d.concluidos %}
+        <tr><td>{{ d.dia|date:"D, d/m" }}</td><td class="num">{{ d.concluidos }}</td><td class="num">{{ d.faturamento|moeda }}</td></tr>
+        {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</section>
+
+{% if mostrar_profissionais %}
+  {% include "relatorio/_tabela.html" with titulo="Por profissional" coluna="Profissional" linhas=rel.por_profissional total=rel.total %}
+{% endif %}
+{% include "relatorio/_tabela.html" with titulo="Por serviço" coluna="Serviço" linhas=rel.por_servico total=rel.total %}
+
+<p class="sutil nota-relatorio">Faturamento = soma dos preços dos atendimentos concluídos no mês, pelo preço da época do agendamento. Faltas e cancelamentos aparecem contados, mas não somam valor.</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Dica ao passar o mouse sobre um dia do gráfico (os mesmos dados estão na tabela).
+  document.querySelectorAll("[data-grafico]").forEach(function (caixa) {
+    var dica = caixa.querySelector(".dica");
+    caixa.querySelectorAll("[data-dica]").forEach(function (alvo) {
+      alvo.addEventListener("mouseenter", function () {
+        var partes = alvo.dataset.dica.split("|");
+        dica.querySelector("strong").textContent = partes[0];
+        dica.querySelector("span").textContent = partes[1];
+        dica.hidden = false;
+        var r = alvo.getBoundingClientRect(), c = caixa.getBoundingClientRect();
+        var x = r.left - c.left + r.width / 2;
+        dica.style.left = Math.max(70, Math.min(c.width - 70, x)) + "px";
+        alvo.classList.add("ativo");
+      });
+      alvo.addEventListener("mouseleave", function () { dica.hidden = true; alvo.classList.remove("ativo"); });
+    });
+  });
+</script>
+{% endblock %}
